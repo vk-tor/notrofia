@@ -1,0 +1,400 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: "Plus Jakarta Sans", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: "Plus Jakarta Sans", "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-numeric: "Space Grotesk", "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", sans-serif;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    background-color: #F2F0EA;
+    color: #161B26;
+    overscroll-behavior-y: none;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-numeric {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   1. SPLASH PRELOADER — Composição Sequencial da Logo
+   ========================================================= */
+
+@keyframes barExpand {
+  0% { opacity: 0; transform: scaleX(0); }
+  100% { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes plateInLeft {
+  0% { opacity: 0; transform: translateX(-34px); }
+  72% { opacity: 1; transform: translateX(2px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes plateInRight {
+  0% { opacity: 0; transform: translateX(34px); }
+  72% { opacity: 1; transform: translateX(-2px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes padEnter {
+  0% { opacity: 0; transform: translateY(28px) scale(0.8); }
+  68% { opacity: 1; transform: translateY(-3px) scale(1.035); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ringSnap {
+  0% { opacity: 0; transform: translateY(-10px) scale(0.5); }
+  70% { opacity: 1; transform: translateY(1.5px) scale(1.1); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes writeNStroke {
+  0% { stroke-dashoffset: 108; }
+  100% { stroke-dashoffset: 0; }
+}
+
+@keyframes logoSettlePulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.055) rotate(-1.5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes splashGlowPulse {
+  0% { opacity: 0; transform: scale(0.55); }
+  55% { opacity: 0.72; transform: scale(1.15); }
+  100% { opacity: 0.25; transform: scale(1); }
+}
+
+@keyframes splashWordReveal {
+  0% { opacity: 0; transform: translateY(18px); letter-spacing: 0.05em; }
+  100% { opacity: 1; transform: translateY(0); letter-spacing: -0.035em; }
+}
+
+@keyframes splashProgressFill {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+/* =========================================================
+   2. TROCA DE TREINO — Arco Orbital (Relógio Anti-horário)
+   ========================================================= */
+
+@keyframes workoutOutCCW {
+  0% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-36deg) scale(0.86);
+    filter: blur(1.5px);
+  }
+}
+
+@keyframes workoutInFromRight {
+  0% {
+    opacity: 0;
+    transform: rotate(36deg) scale(0.86);
+    filter: blur(1.5px);
+  }
+  72% {
+    opacity: 1;
+    transform: rotate(-2.5deg) scale(1.02);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes workoutOutCW {
+  0% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(36deg) scale(0.86);
+    filter: blur(1.5px);
+  }
+}
+
+@keyframes workoutInFromLeft {
+  0% {
+    opacity: 0;
+    transform: rotate(-36deg) scale(0.86);
+    filter: blur(1.5px);
+  }
+  72% {
+    opacity: 1;
+    transform: rotate(2.5deg) scale(1.02);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+    filter: blur(0px);
+  }
+}
+
+/* =========================================================
+   3. TROCA DE EXERCÍCIO — Box Slide (Carrossel 3D Fluido)
+   ========================================================= */
+
+@keyframes boxSlideOutLeft {
+  0% {
+    opacity: 1;
+    transform: translateX(0%) rotateY(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-106%) rotateY(-14deg) scale(0.9);
+  }
+}
+
+@keyframes boxSlideInRight {
+  0% {
+    opacity: 0;
+    transform: translateX(106%) rotateY(14deg) scale(0.9);
+  }
+  75% {
+    opacity: 1;
+    transform: translateX(-2%) rotateY(-1deg) scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0%) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes boxSlideOutRight {
+  0% {
+    opacity: 1;
+    transform: translateX(0%) rotateY(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(106%) rotateY(14deg) scale(0.9);
+  }
+}
+
+@keyframes boxSlideInLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-106%) rotateY(-14deg) scale(0.9);
+  }
+  75% {
+    opacity: 1;
+    transform: translateX(2%) rotateY(1deg) scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0%) rotateY(0deg) scale(1);
+  }
+}
+
+/* =========================================================
+   4. REGISTRAR SÉRIE — Destaque na Transição Série X -> X+1
+   ========================================================= */
+
+@keyframes pillHeroHighlight {
+  0% {
+    transform: scale(1);
+    background-color: #ECEAE4;
+    color: #282D37;
+    box-shadow: 0 0 0 0 rgba(242, 78, 30, 0);
+  }
+  28% {
+    transform: scale(1.24);
+    background-color: #F24E1E;
+    color: #FFFFFF;
+    box-shadow: 0 10px 24px -4px rgba(242, 78, 30, 0.48);
+  }
+  65% {
+    transform: scale(1.12);
+    background-color: #F24E1E;
+    color: #FFFFFF;
+    box-shadow: 0 8px 20px -4px rgba(242, 78, 30, 0.35);
+  }
+  100% {
+    transform: scale(1);
+    background-color: #ECEAE4;
+    color: #282D37;
+    box-shadow: 0 0 0 0 rgba(242, 78, 30, 0);
+  }
+}
+
+@keyframes pillBurstRing {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75, 2.25);
+  }
+}
+
+@keyframes digitOutUp {
+  0% {
+    opacity: 1;
+    transform: translateY(0%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-135%) scale(0.75);
+  }
+}
+
+@keyframes digitInFromBottom {
+  0% {
+    opacity: 0;
+    transform: translateY(135%) scale(0.75);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-12%) scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0%) scale(1);
+  }
+}
+
+@keyframes sparkBurst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.2);
+  }
+}
+
+@keyframes metricsConfirmPulse {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.055); }
+  100% { transform: scale(1); }
+}
+
+@keyframes setEchoFloat {
+  0% { opacity: 0.95; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -40px) scale(0.92); }
+}
+
+@keyframes numTickUp {
+  0% { transform: translateY(8px) scale(0.95); opacity: 0.65; }
+  60% { transform: translateY(-2px) scale(1.02); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes numTickDown {
+  0% { transform: translateY(-8px) scale(0.95); opacity: 0.65; }
+  60% { transform: translateY(2px) scale(1.02); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes ctaRipple {
+  0% { opacity: 0.5; transform: scale(0.96); }
+  100% { opacity: 0; transform: scale(1.2, 1.5); }
+}
+
+@keyframes logbookBounce {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.18) rotate(-8deg); }
+  70% { transform: scale(0.95) rotate(3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes badgePop {
+  0% { transform: scale(0); }
+  65% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+@keyframes popoverSpring {
+  0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes undoSlideUp {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.94); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+/* Utility classes */
+.anim-bar-expand { transform-box: fill-box; transform-origin: center; opacity: 0; animation: barExpand 280ms cubic-bezier(0.22, 1, 0.36, 1) 60ms forwards; }
+.anim-plate-l1 { opacity: 0; animation: plateInLeft 340ms cubic-bezier(0.22, 1.28, 0.36, 1) 240ms forwards; }
+.anim-plate-r1 { opacity: 0; animation: plateInRight 340ms cubic-bezier(0.22, 1.28, 0.36, 1) 240ms forwards; }
+.anim-plate-l2 { opacity: 0; animation: plateInLeft 340ms cubic-bezier(0.22, 1.28, 0.36, 1) 360ms forwards; }
+.anim-plate-r2 { opacity: 0; animation: plateInRight 340ms cubic-bezier(0.22, 1.28, 0.36, 1) 360ms forwards; }
+.anim-pad-enter { transform-box: fill-box; transform-origin: center; opacity: 0; animation: padEnter 440ms cubic-bezier(0.22, 1.24, 0.36, 1) 580ms forwards; }
+.anim-ring-1 { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ringSnap 280ms cubic-bezier(0.22, 1.35, 0.36, 1) 800ms forwards; }
+.anim-ring-2 { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ringSnap 280ms cubic-bezier(0.22, 1.35, 0.36, 1) 865ms forwards; }
+.anim-ring-3 { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ringSnap 280ms cubic-bezier(0.22, 1.35, 0.36, 1) 930ms forwards; }
+.anim-write-n { stroke-dasharray: 108; stroke-dashoffset: 108; animation: writeNStroke 560ms cubic-bezier(0.4, 0, 0.15, 1) 1040ms forwards; }
+.anim-logo-settle { transform-origin: center; animation: logoSettlePulse 420ms cubic-bezier(0.22, 1.25, 0.36, 1) 1560ms both; }
+
+.anim-splash-glow { animation: splashGlowPulse 1400ms cubic-bezier(0.22, 1, 0.36, 1) 350ms both; }
+.anim-splash-word { opacity: 0; animation: splashWordReveal 460ms cubic-bezier(0.22, 1, 0.36, 1) 1360ms forwards; }
+.anim-splash-bar { transform-origin: left center; animation: splashProgressFill 1950ms cubic-bezier(0.4, 0, 0.2, 1) 100ms forwards; }
+
+.orbit-pivot { transform-origin: 50% 132px; }
+.anim-workout-out-ccw { animation: workoutOutCCW 370ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.anim-workout-in-right { animation: workoutInFromRight 400ms cubic-bezier(0.22, 1.15, 0.36, 1) forwards; }
+.anim-workout-out-cw { animation: workoutOutCW 370ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.anim-workout-in-left { animation: workoutInFromLeft 400ms cubic-bezier(0.22, 1.15, 0.36, 1) forwards; }
+
+.box-stage { perspective: 950px; }
+.anim-box-out-left { animation: boxSlideOutLeft 410ms cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+.anim-box-in-right { animation: boxSlideInRight 430ms cubic-bezier(0.22, 1.06, 0.36, 1) forwards; }
+.anim-box-out-right { animation: boxSlideOutRight 410ms cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+.anim-box-in-left { animation: boxSlideInLeft 430ms cubic-bezier(0.22, 1.06, 0.36, 1) forwards; }
+
+.anim-pill-hero { animation: pillHeroHighlight 760ms cubic-bezier(0.22, 1.28, 0.36, 1) both; }
+.anim-pill-burst { animation: pillBurstRing 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.anim-digit-out { animation: digitOutUp 300ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.anim-digit-in { animation: digitInFromBottom 380ms cubic-bezier(0.22, 1.25, 0.36, 1) forwards; }
+.anim-spark { animation: sparkBurst 580ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.anim-metrics-confirm { animation: metricsConfirmPulse 360ms cubic-bezier(0.22, 1.25, 0.36, 1) both; }
+
+.anim-tick-up { animation: numTickUp 170ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-tick-down { animation: numTickDown 170ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-echo-float { animation: setEchoFloat 640ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.anim-cta-ripple { animation: ctaRipple 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.anim-logbook-bounce { animation: logbookBounce 480ms cubic-bezier(0.22, 1.25, 0.36, 1) both; }
+.anim-badge-pop { animation: badgePop 300ms cubic-bezier(0.22, 1.35, 0.36, 1) both; }
+.anim-popover { transform-origin: bottom left; animation: popoverSpring 210ms cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+.anim-undo-in { animation: undoSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
