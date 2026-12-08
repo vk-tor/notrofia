@@ -7,10 +7,9 @@ import React from 'react';
  */
 export const NotrofiaEmblemIcon: React.FC<{
   className?: string;
-  variant?: 'light' | 'dark';
-}> = ({ className = 'w-9 h-9', variant = 'light' }) => {
-  const ink = variant === 'dark' ? '#FAF9F5' : '#161F30';
-  const padFill = variant === 'dark' ? '#161F30' : '#FFFFFF';
+}> = ({ className = 'w-9 h-9' }) => {
+  const ink = '#161F30';
+  const padFill = '#FFFFFF';
   return (
     <svg
       viewBox="10 8 140 140"

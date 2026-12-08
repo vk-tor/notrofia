@@ -67,12 +67,18 @@ function drawNotrofiaLogoOnCanvas(
   size: number,
   theme: ShareCardTheme
 ) {
-  const ink = theme === 'dark' ? '#FAF9F5' : '#161F30';
-  const padFill = theme === 'dark' ? '#161F30' : '#FFFFFF';
+  const ink = '#161F30';
+  const padFill = '#FFFFFF';
   const coral = '#F24E1E';
   const scale = size / 140;
 
   ctx.save();
+  if (theme === 'dark') {
+    ctx.beginPath();
+    ctx.arc(x + size / 2, y + size / 2, size * 0.62, 0, Math.PI * 2);
+    ctx.fillStyle = '#FAF9F5';
+    ctx.fill();
+  }
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ctx.translate(-10, -8);

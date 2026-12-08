@@ -46,9 +46,20 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        color: #161F30;
       }
-      html[data-theme='dark'] .nf-boot-shell {
-        color: #FAF9F5;
+      .nf-boot-badge {
+        width: 72px;
+        height: 72px;
+        border-radius: 9999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: transparent;
+      }
+      html[data-theme='dark'] .nf-boot-badge {
+        background-color: #FAF9F5;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
       }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -65,17 +76,19 @@
   <body class="antialiased selection:bg-[#F24E1E]/15 selection:text-[#F24E1E]">
     <div id="root">
       <div class="nf-boot-shell" aria-hidden="true">
-        <svg width="56" height="56" viewBox="0 0 160 160" fill="none">
-          <g transform="translate(80 84) rotate(-34)">
-            <rect x="-70" y="-4.2" width="140" height="8.4" rx="4.2" fill="currentColor" />
-            <rect x="-50" y="-22" width="10.5" height="44" rx="5.2" fill="currentColor" />
-            <rect x="39.5" y="-22" width="10.5" height="44" rx="5.2" fill="currentColor" />
-          </g>
-          <path
-            d="M59 104.5 C63.5 104.5 66.8 102.2 68.5 96.5 L75.2 75.0 L85.5 97.4 C87.8 102.2 91.8 103.5 95.5 101.8 C98.5 100.4 100.2 97.6 101.2 93.4 L107.2 64.5 C102.4 64.5 99.1 66.8 97.5 72.4 L91.8 91.5 L82.2 70.2 C80.0 65.4 76.2 64.0 72.4 65.8 C69.4 67.2 67.6 70.0 66.5 74.2 L59 104.5 Z"
-            fill="#F24E1E"
-          />
-        </svg>
+        <div class="nf-boot-badge">
+          <svg width="52" height="52" viewBox="0 0 160 160" fill="none">
+            <g transform="translate(80 84) rotate(-34)">
+              <rect x="-70" y="-4.2" width="140" height="8.4" rx="4.2" fill="currentColor" />
+              <rect x="-50" y="-22" width="10.5" height="44" rx="5.2" fill="currentColor" />
+              <rect x="39.5" y="-22" width="10.5" height="44" rx="5.2" fill="currentColor" />
+            </g>
+            <path
+              d="M59 104.5 C63.5 104.5 66.8 102.2 68.5 96.5 L75.2 75.0 L85.5 97.4 C87.8 102.2 91.8 103.5 95.5 101.8 C98.5 100.4 100.2 97.6 101.2 93.4 L107.2 64.5 C102.4 64.5 99.1 66.8 97.5 72.4 L91.8 91.5 L82.2 70.2 C80.0 65.4 76.2 64.0 72.4 65.8 C69.4 67.2 67.6 70.0 66.5 74.2 L59 104.5 Z"
+              fill="#F24E1E"
+            />
+          </svg>
+        </div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

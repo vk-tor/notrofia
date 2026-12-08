@@ -1,7 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { Flame, X } from 'lucide-react';
 import { db } from '../../db/database';
-import { useTheme } from '../../hooks/useTheme';
 import {
   computeAnalyticsSnapshot,
   computeSessionComparison,
@@ -50,7 +49,6 @@ export const LogsDashboardModal: React.FC<LogsDashboardModalProps> = ({
   onOpenImporter,
   onOpenLibrary,
 }) => {
-  const { resolvedTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<DashboardTabKey>(initialTab);
   const [snapshot, setSnapshot] = useState<AnalyticsSnapshot | null>(null);
   const [historyItems, setHistoryItems] = useState<SessionWithLogs[]>([]);
@@ -117,8 +115,8 @@ export const LogsDashboardModal: React.FC<LogsDashboardModalProps> = ({
         <div className="anim-popover w-full sm:max-w-[410px] h-[95dvh] sm:h-[750px] sm:rounded-[38px] rounded-t-[32px] bg-[var(--nf-canvas)] text-[var(--nf-ink)] shadow-2xl flex flex-col overflow-hidden ring-1 ring-[var(--nf-ring)]">
           {/* Header Editorial Limpo */}
           <div className="grid grid-cols-[40px_1fr_40px] items-center px-6 pt-5 pb-2">
-            <div className="w-8 h-8 flex items-center justify-center">
-              <NotrofiaEmblemIcon variant={resolvedTheme} className="w-7 h-7" />
+            <div className="w-9 h-9 rounded-full bg-gradient-to-b from-white to-[#F3F1EB] ring-1 ring-black/[0.08] p-1 flex items-center justify-center shadow-xs">
+              <NotrofiaEmblemIcon className="w-full h-full" />
             </div>
             <h2 className="justify-self-center font-display text-[16px] font-bold tracking-[-0.02em] text-[var(--nf-ink)]">
               Notrofia

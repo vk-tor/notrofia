@@ -13,7 +13,6 @@ import { ExerciseAutocompletePopover } from './ExerciseAutocompletePopover';
 import { StreakPopover } from './StreakPopover';
 import { useActiveWorkout, type RegisterSetOptions } from '../hooks/useActiveWorkout';
 import { useExerciseSearch } from '../hooks/useExerciseSearch';
-import { useTheme } from '../hooks/useTheme';
 import type { SessionComparisonReport } from '../services/analyticsEngine';
 import type { ExerciseType, SetTechnique, WeightUnit } from '../types/models';
 import { formatHeaderDatePT } from '../utils/text';
@@ -74,7 +73,6 @@ interface ExitingBoxSnapshot {
 
 export const WorkoutLoggerScreen: React.FC = () => {
   const workout = useActiveWorkout();
-  const { resolvedTheme } = useTheme();
 
   // Modais e Popovers
   const [isImporterOpen, setIsImporterOpen] = useState(false);
@@ -510,7 +508,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   setIsDashboardOpen(true);
                 }}
                 aria-label="Abrir Relatórios, Histórico e Ajustes"
-                className="relative w-12 h-12 rounded-full bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] flex items-center justify-center p-1.5 active:scale-95 transition-transform cursor-pointer"
+                className="relative w-12 h-12 rounded-full bg-gradient-to-b from-white to-[#F3F1EB] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.16),0_2px_4px_rgba(20,24,33,0.08)] ring-1 ring-black/[0.08] flex items-center justify-center p-1.5 active:scale-95 transition-transform cursor-pointer"
               >
                 <span
                   key={logbookBounceKey}
@@ -518,7 +516,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                     logbookBounceKey > 0 ? 'anim-logbook-bounce' : ''
                   }`}
                 >
-                  <NotrofiaEmblemIcon variant={resolvedTheme} className="w-full h-full" />
+                  <NotrofiaEmblemIcon className="w-full h-full" />
                 </span>
                 {workout.loggedCountToday > 0 && (
                   <span
@@ -546,7 +544,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                     setIsImporterOpen(true);
                   }}
                   aria-label="Importar Planilha de Treino"
-                  className="w-12 h-12 rounded-full bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+                  className="w-12 h-12 rounded-full bg-gradient-to-b from-white to-[#F3F1EB] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.16),0_2px_4px_rgba(20,24,33,0.08)] ring-1 ring-black/[0.08] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
                 >
                   <DocumentImportIcon className="w-8 h-8" />
                 </button>
@@ -1267,7 +1265,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
               type="button"
               onClick={() => setShowTechMenu((prev) => !prev)}
               aria-label="Técnicas de Intensidade"
-              className="relative w-[54px] h-[54px] rounded-[18px] bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+              className="relative w-[54px] h-[54px] rounded-[18px] bg-gradient-to-b from-white to-[#F3F1EB] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.16),0_2px_4px_rgba(20,24,33,0.08)] ring-1 ring-black/[0.08] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
             >
               <AdvancedPlatesIcon className="w-10 h-10" />
               {(workout.technique !== 'normal' || workout.isSubSetContinuation || hasArmedNote) && (
