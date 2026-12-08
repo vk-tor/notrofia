@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, Calendar, Upload } from 'lucide-react';
+import { Flame, Calendar, Upload, Dumbbell } from 'lucide-react';
 import type { StreakSummary } from '../services/streakEngine';
 
 interface StreakPopoverProps {
@@ -8,6 +8,7 @@ interface StreakPopoverProps {
   onClose: () => void;
   onOpenCalendar: () => void;
   onOpenImporter: () => void;
+  onOpenLibrary?: () => void;
 }
 
 export const StreakPopover: React.FC<StreakPopoverProps> = ({
@@ -16,6 +17,7 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
   onClose,
   onOpenCalendar,
   onOpenImporter,
+  onOpenLibrary,
 }) => {
   if (!isOpen || !summary) return null;
 
@@ -120,8 +122,22 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
             className="inline-flex items-center gap-1.5 text-[var(--nf-ink)] hover:text-[#F24E1E] transition-colors cursor-pointer"
           >
             <Calendar className="w-3.5 h-3.5" />
-            Ver calendário
+            Calendário
           </button>
+
+          {onOpenLibrary && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenLibrary();
+              }}
+              className="inline-flex items-center gap-1.5 text-[#F24E1E] hover:opacity-80 transition-opacity cursor-pointer"
+            >
+              <Dumbbell className="w-3.5 h-3.5" />
+              Biblioteca
+            </button>
+          )}
 
           <button
             type="button"

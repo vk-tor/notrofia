@@ -31,6 +31,7 @@ interface LogsDashboardModalProps {
   onClose: () => void;
   onDataMutated: () => Promise<void>;
   onOpenImporter: (tab: 'routine' | 'history') => void;
+  onOpenLibrary?: () => void;
 }
 
 function formatCompactVolume(volumeKg: number): string {
@@ -47,6 +48,7 @@ export const LogsDashboardModal: React.FC<LogsDashboardModalProps> = ({
   onClose,
   onDataMutated,
   onOpenImporter,
+  onOpenLibrary,
 }) => {
   const { resolvedTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<DashboardTabKey>(initialTab);
@@ -236,6 +238,7 @@ export const LogsDashboardModal: React.FC<LogsDashboardModalProps> = ({
                 plateExercises={plateExercises}
                 onDataMutated={handleFullRefresh}
                 onOpenImporter={(tab) => onOpenImporter(tab)}
+                onOpenLibrary={onOpenLibrary}
               />
             )}
           </div>

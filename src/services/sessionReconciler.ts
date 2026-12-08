@@ -20,20 +20,20 @@ export async function reconcilePastSessions(todayISO: string = formatLocalDateIS
     .filter((s) => s.date < todayISO)
     .sort((a, b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt);
 
-  // 1. Finaliza sessões abertas ('in_progress') e garante aprendizado de sessões livres passadas (exceto Só Cardio)
+  // 1. Finaliza sessões abertas ('in_progress') e garante aprendizado de sessões livres passadas (exceto Só Cardio e Sessões Avulsas)
   const sessionsToReconcile = pastSessions.filter(
     (s) =>
       s.status === 'in_progress' ||
-      (!s.isCardioOnly && !s.templateId && s.workoutName.trim().length > 0)
+      (!s.isCardioOnly && !s.isGuestPreset && !s.templateId && s.workoutName.trim().length > 0)
   );
 
   for (const session of sessionsToReconcile) {
     await finalizeSession(session);
   }
 
-  // 2. Garante que lastCompletedTemplateId esteja sempre sincronizado com a última sessão de musculação (nunca Só Cardio!)
+  // 2. Garante que lastCompletedTemplateId esteja sempre sincronizado com a última sessão da rotina (nunca Só Cardio / Avulsa!)
   const refreshedPast = (await db.workoutSessions.toArray())
-    .filter((s) => s.date < todayISO && !s.isCardioOnly && Boolean(s.templateId))
+    .filter((s) => s.date < todayISO && !s.isCardioOnly && !s.isGuestPreset && Boolean(s.templateId))
     .sort((a, b) => b.date.localeCompare(a.date) || b.lastActivityAt - a.lastActivityAt);
 
   const latestPast = refreshedPast[0];
@@ -71,6 +71,11 @@ export async function finalizeSession(session: WorkoutSession): Promise<void> {
   // Se a sessão veio de um template, audita skippedExerciseIds
   if (session.isCardioOnly) {
     plannedExerciseIds = [];
+  } else if (session.isGuestPreset) {
+    plannedExerciseIds =
+      plannedExerciseIds.length > 0
+        ? plannedExerciseIds
+        : (session.guestItems || []).map((it) => it.userExerciseId);
   } else if (templateId) {
     const tpl = await db.workoutTemplates.get(templateId);
     if (tpl && plannedExerciseIds.length === 0) {
@@ -111,9 +116,9 @@ export async function finalizeSession(session: WorkoutSession): Promise<void> {
     activeCursor: undefined,
   });
 
-  // Atualiza ponteiro do último treino concluído (Sessões Só Cardio preservam o ciclo sem avançá-lo!)
+  // Atualiza ponteiro do último treino concluído (Sessões Só Cardio e Avulsas preservam o ciclo sem avançá-lo!)
   const settings = await db.userSettings.get('default');
-  if (settings && !session.isCardioOnly) {
+  if (settings && !session.isCardioOnly && !session.isGuestPreset) {
     const isNewer =
       !settings.lastCompletedSessionDate || session.date >= settings.lastCompletedSessionDate;
     await db.userSettings.update('default', {

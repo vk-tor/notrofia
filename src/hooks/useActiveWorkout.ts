@@ -423,6 +423,8 @@ export function useActiveWorkout() {
           templateId: tpl.id,
           workoutName: tpl.name,
           isCardioOnly: false,
+          isGuestPreset: false,
+          guestItems: undefined,
           plannedExerciseIds: tpl.items.map((i) => i.userExerciseId),
         });
       }
@@ -462,6 +464,8 @@ export function useActiveWorkout() {
         templateId: undefined,
         workoutName: 'Só Cardio',
         isCardioOnly: true,
+        isGuestPreset: false,
+        guestItems: undefined,
         plannedExerciseIds: [],
       });
     }

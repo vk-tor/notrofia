@@ -85,6 +85,8 @@ export interface WorkoutSession {
   totalVolumeKg: number;
   totalCardioMin: number;
   isCardioOnly?: boolean;
+  isGuestPreset?: boolean;
+  guestItems?: WorkoutTemplateItem[];
   progressionIndexPct?: number;
   activeCursor?: ActiveQueueCursor;
 }

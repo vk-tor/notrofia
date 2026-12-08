@@ -36,6 +36,7 @@ interface SettingsTabProps {
   plateExercises: UserExercise[];
   onDataMutated: () => Promise<void>;
   onOpenImporter: (tab: 'routine' | 'history') => void;
+  onOpenLibrary?: () => void;
 }
 
 type SettingsSection = 'menu' | 'routine' | 'plates' | 'data';
@@ -387,6 +388,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   plateExercises,
   onDataMutated,
   onOpenImporter,
+  onOpenLibrary,
 }) => {
   const { preference: themePreference, setThemePreference } = useTheme();
   const [activeSection, setActiveSection] = useState<SettingsSection>('menu');
@@ -647,7 +649,17 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             )}
           </section>
 
-          <section className="py-5">
+          <section className="py-5 space-y-2.5">
+            {onOpenLibrary && (
+              <button
+                type="button"
+                onClick={() => onOpenLibrary()}
+                className="w-full py-3 rounded-2xl bg-[#F24E1E]/10 hover:bg-[#F24E1E]/15 text-[#F24E1E] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Dumbbell className="w-3.5 h-3.5" />
+                Explorar biblioteca de treinos
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onOpenImporter('routine')}

@@ -203,6 +203,18 @@ Todas as telas secundárias (modais/overlays acessados pelos cantos superiores e
 ### 8.4. Autocomplete de Exercícios (Durante a Edição na Tela Principal)
 * Ao tocar em *"Digite o exercício"* ou editar o nome ativo, exibe um **popover flutuante branco (`rounded-2xl`)** logo abaixo do campo com até 5 sugestões instantâneas do catálogo local (+895 exercícios PT-BR + exercícios do usuário), mostrando o grupo muscular discreto e tag `Cardio` quando aplicável — **nunca impedindo digitação livre**.
 
+### 8.5. Biblioteca de Treinos, Performance & PWA iOS
+* **Arquitetura Modular *Lazy-First* (`0 KB` de peso morto na abertura):**
+  * Modais secundários (`LogsDashboardModal`, `PlanImporterModal`, `WorkoutComparisonSheet`, `WorkoutShareModal`, `WorkoutLibraryModal`), `recharts`, `xlsx` (SheetJS via `import()` dinâmico) e o catálogo `workoutPresets.ts` só são baixados e executados quando o usuário abre a tela ou função correspondente.
+  * Índice de busca `Fuse.js` cacheado em memória e seed do catálogo PT-BR disparado em segundo plano sem bloquear a renderização inicial.
+* **Retomada Instantânea no iOS (`index.html` + `App.tsx`):**
+  * Script inline no `<head>` aplica imediatamente `data-theme` e cor de fundo (`#FAF9F5` claro / `#111622` escuro) junto a um App Shell SVG mínimo no `#root`, eliminando tela preta durante o parse no iPhone.
+  * `SplashPreloader` inteligente: roda apenas em aberturas frias (>3h de inatividade / nova sessão) e pode ser pulado em 1 toque, sendo ignorado (`0ms`) ao alternar rapidamente entre apps durante o treino. Cache *runtime* dedicado para Google Fonts e `/banners/*.jpg`.
+* **Biblioteca de Treinos (`WorkoutLibraryModal`):**
+  * Curadoria offline organizada por categorias (`Essenciais`, `Glúteos`, `Lendas`, `Prehab`) e prioridades (`Iniciante`, `Hipertrofia`, `Glúteos`, `Alta Intensidade`, `Só Hoje`, `Prehab`).
+  * Lendas & programas clássicos (*Arnold Split*, *Leg Day Tom Platz*, *Back Day Dorian Yates*, *Heavy Duty Mike Mentzer*, *CBUM Classic Physique*, *Strong Curves*) contam com banners editoriais comprimidos (`640×320px` JPEG, ~16–35 KB cada em `public/banners/`, carregados sob demanda).
+  * Dois modos de ativação: **`Adotar como minha rotina`** (`Substituir` ou `Adicionar aos atuais`) e **`Fazer só hoje`** (`isGuestPreset: true` com `guestItems`), permitindo executar treinos avulsos sem alterar a rotina fixa nem deslocar o ciclo de força.
+
 ---
 
 ## 9. Anti-Padrões (Estritamente Proibidos)

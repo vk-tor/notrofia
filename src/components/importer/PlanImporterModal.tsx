@@ -37,6 +37,7 @@ interface PlanImporterModalProps {
   initialTab?: 'routine' | 'history';
   onClose: () => void;
   onImported: () => Promise<void>;
+  onOpenLibrary?: () => void;
 }
 
 type ImporterTab = 'routine' | 'history';
@@ -69,6 +70,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
   initialTab = 'routine',
   onClose,
   onImported,
+  onOpenLibrary,
 }) => {
   const [activeTab, setActiveTab] = useState<ImporterTab>(initialTab);
 
@@ -356,6 +358,20 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
         {/* CONTEÚDO — ABA ROTINA */}
         {activeTab === 'routine' && (
           <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+            {onOpenLibrary && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenLibrary();
+                }}
+                className="w-full py-2 px-3 rounded-xl bg-[#F24E1E]/8 hover:bg-[#F24E1E]/14 text-[#F24E1E] text-[12px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Dumbbell className="w-3.5 h-3.5" />
+                Prefere começar pronto? Abrir Biblioteca de Treinos
+              </button>
+            )}
+
             {/* Modo de Agendamento */}
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--nf-subtle)]">

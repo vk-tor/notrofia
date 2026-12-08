@@ -76,9 +76,21 @@ export async function resolveTodayWorkout(
   const todaySessions = await db.workoutSessions.where('date').equals(todayISO).toArray();
   if (todaySessions.length > 0) {
     const latestToday = todaySessions.sort((a, b) => b.lastActivityAt - a.lastActivityAt)[0];
-    const activeTemplate = latestToday.templateId
-      ? allTemplates.find((t) => t.id === latestToday.templateId) || null
-      : null;
+    let activeTemplate: WorkoutTemplate | null = null;
+    if (latestToday.isGuestPreset && latestToday.guestItems && latestToday.guestItems.length > 0) {
+      activeTemplate = {
+        id: `guest-${latestToday.id}`,
+        name: latestToday.workoutName,
+        normalizedName: normalizeText(latestToday.workoutName),
+        source: 'manual',
+        assignedDaysOfWeek: [],
+        cycleOrder: 999,
+        items: latestToday.guestItems,
+        updatedAt: latestToday.lastActivityAt,
+      };
+    } else if (latestToday.templateId) {
+      activeTemplate = allTemplates.find((t) => t.id === latestToday.templateId) || null;
+    }
     return {
       session: latestToday,
       activeTemplate,
@@ -112,10 +124,10 @@ export async function resolveTodayWorkout(
   if (!chosenTemplate) {
     let lastId = settings?.lastCompletedTemplateId;
 
-    // Se ainda não há ponteiro salvo (ex: histórico importado), deduz da sessão passada mais recente (ignorando Só Cardio)
+    // Se ainda não há ponteiro salvo (ex: histórico importado), deduz da sessão passada mais recente (ignorando Só Cardio e Sessões Avulsas)
     if (!lastId) {
       const pastSessions = (await db.workoutSessions.toArray())
-        .filter((s) => s.date < todayISO && !s.isCardioOnly)
+        .filter((s) => s.date < todayISO && !s.isCardioOnly && !s.isGuestPreset)
         .sort((a, b) => b.date.localeCompare(a.date) || b.lastActivityAt - a.lastActivityAt);
       const latest = pastSessions[0];
       if (latest) {

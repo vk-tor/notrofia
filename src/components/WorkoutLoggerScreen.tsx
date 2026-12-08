@@ -1,5 +1,5 @@
 import React, { Suspense, useState, useEffect, useRef } from 'react';
-import { StickyNote, SkipForward, X, Flame } from 'lucide-react';
+import { StickyNote, SkipForward, X, Flame, Dumbbell } from 'lucide-react';
 import {
   DocumentImportIcon,
   AdvancedPlatesIcon,
@@ -26,6 +26,9 @@ const LogsDashboardModal = React.lazy(() =>
 );
 const WorkoutComparisonSheet = React.lazy(() =>
   import('./WorkoutComparisonSheet').then((m) => ({ default: m.WorkoutComparisonSheet }))
+);
+const WorkoutLibraryModal = React.lazy(() =>
+  import('./library/WorkoutLibraryModal').then((m) => ({ default: m.WorkoutLibraryModal }))
 );
 
 const TECHNIQUE_OPTIONS: { id: SetTechnique; label: string; retains?: boolean }[] = [
@@ -76,6 +79,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
   // Modais e Popovers
   const [isImporterOpen, setIsImporterOpen] = useState(false);
   const [importerInitialTab, setImporterInitialTab] = useState<'routine' | 'history'>('routine');
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
   const [dashboardInitialTab, setDashboardInitialTab] = useState<'progress' | 'history' | 'settings'>('progress');
   const [showStreakPopover, setShowStreakPopover] = useState(false);
@@ -610,6 +614,10 @@ export const WorkoutLoggerScreen: React.FC = () => {
             onOpenImporter={() => {
               setImporterInitialTab('routine');
               setIsImporterOpen(true);
+            }}
+            onOpenLibrary={() => {
+              setShowStreakPopover(false);
+              setIsLibraryOpen(true);
             }}
           />
 
@@ -1151,6 +1159,17 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   <span>Pular e concluir</span>
                 </button>
               ) : null}
+
+              {workout.templates.length === 0 && !workout.workoutName.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setIsLibraryOpen(true)}
+                  className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-bold text-[#F24E1E] hover:opacity-80 active:scale-95 transition-all cursor-pointer"
+                >
+                  <Dumbbell className="w-3.5 h-3.5" />
+                  <span>Explorar biblioteca de treinos</span>
+                </button>
+              )}
             </div>
           </div>
         </main>
@@ -1415,6 +1434,22 @@ export const WorkoutLoggerScreen: React.FC = () => {
             initialTab={importerInitialTab}
             onClose={() => setIsImporterOpen(false)}
             onImported={workout.reloadFromDatabase}
+            onOpenLibrary={() => {
+              setIsImporterOpen(false);
+              setIsLibraryOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
+
+      {/* Biblioteca de Treinos & Treinos Famosos */}
+      {isLibraryOpen && (
+        <Suspense fallback={null}>
+          <WorkoutLibraryModal
+            isOpen={isLibraryOpen}
+            hasExistingRoutine={workout.templates.length > 0}
+            onClose={() => setIsLibraryOpen(false)}
+            onApplied={workout.reloadFromDatabase}
           />
         </Suspense>
       )}
@@ -1431,6 +1466,10 @@ export const WorkoutLoggerScreen: React.FC = () => {
               setIsDashboardOpen(false);
               setImporterInitialTab(tab);
               setIsImporterOpen(true);
+            }}
+            onOpenLibrary={() => {
+              setIsDashboardOpen(false);
+              setIsLibraryOpen(true);
             }}
           />
         </Suspense>
