@@ -407,7 +407,7 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     recommendedMode: 'cyclic',
     priorities: ['Alta Intensidade', 'Só Hoje', 'Hipertrofia'],
     bannerUrl: '/banners/platz.jpg',
-    bannerPosition: '50% 56%',
+    bannerPosition: '50% 42%',
     titleFontFamily: '"Anton", Impact, sans-serif',
     titleFontClass: 'uppercase tracking-[0.04em] font-normal',
     isSingleSession: true,
@@ -590,9 +590,9 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     recommendedMode: 'cyclic',
     priorities: ['Hipertrofia', 'Alta Intensidade'],
     bannerUrl: '/banners/cbum.jpg',
-    bannerPosition: '50% 18%',
+    bannerPosition: '50% 34%',
     titleFontFamily: '"Syne", sans-serif',
-    titleFontClass: 'font-extrabold tracking-[0.02em]',
+    titleFontClass: 'font-bold tracking-[-0.01em] text-[14px]',
     philosophy:
       'Inspirado na rotação de Chris Bumstead: divide quadríceps de posteriores/glúteos e destaca ombros e dorsais com controle excêntrico rigoroso.',
     workouts: [

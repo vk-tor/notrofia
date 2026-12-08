@@ -271,7 +271,9 @@ export const WorkoutLibraryModal: React.FC<WorkoutLibraryModalProps> = ({
                             }
                             className={`text-white leading-tight truncate ${
                               preset.titleFontClass
-                                ? `text-[16.5px] ${preset.titleFontClass}`
+                                ? `${
+                                    preset.titleFontClass.includes('text-[') ? '' : 'text-[16.5px] '
+                                  }${preset.titleFontClass}`
                                 : 'font-display text-[15.5px] font-bold'
                             }`}
                           >
@@ -327,7 +329,7 @@ export const WorkoutLibraryModal: React.FC<WorkoutLibraryModalProps> = ({
                     }
                     className={`text-white leading-tight ${
                       selectedPreset.titleFontClass
-                        ? `text-[22px] ${selectedPreset.titleFontClass}`
+                        ? `text-[21px] ${selectedPreset.titleFontClass.replace(/text-\[[^\]]+\]/g, '').trim()}`
                         : 'font-display text-[20px] font-bold'
                     }`}
                   >
