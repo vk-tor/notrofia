@@ -94,6 +94,11 @@ export async function importBackupFromJson(jsonText: string): Promise<{
 }
 
 export async function clearAllUserData(): Promise<void> {
+  try {
+    window.localStorage.removeItem('notrofia-onboarding-done');
+  } catch {
+    // ignore storage access errors
+  }
   await db.transaction(
     'rw',
     [db.userExercises, db.workoutTemplates, db.workoutSessions, db.setLogs, db.userSettings],

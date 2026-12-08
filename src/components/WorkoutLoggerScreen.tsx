@@ -14,6 +14,7 @@ import { StreakPopover } from './StreakPopover';
 import { useActiveWorkout, type RegisterSetOptions } from '../hooks/useActiveWorkout';
 import { useExerciseSearch } from '../hooks/useExerciseSearch';
 import { useTheme } from '../hooks/useTheme';
+import { db } from '../db/database';
 import type { SessionComparisonReport } from '../services/analyticsEngine';
 import type { ExerciseType, SetTechnique, WeightUnit } from '../types/models';
 import { formatHeaderDatePT } from '../utils/text';
@@ -29,6 +30,9 @@ const WorkoutComparisonSheet = React.lazy(() =>
 );
 const WorkoutLibraryModal = React.lazy(() =>
   import('./library/WorkoutLibraryModal').then((m) => ({ default: m.WorkoutLibraryModal }))
+);
+const OnboardingTour = React.lazy(() =>
+  import('./OnboardingTour').then((m) => ({ default: m.OnboardingTour }))
 );
 
 const TECHNIQUE_OPTIONS: { id: SetTechnique; label: string; retains?: boolean }[] = [
@@ -72,9 +76,20 @@ interface ExitingBoxSnapshot {
   key: number;
 }
 
-export const WorkoutLoggerScreen: React.FC = () => {
+interface WorkoutLoggerScreenProps {
+  isSplashVisible?: boolean;
+}
+
+export const WorkoutLoggerScreen: React.FC<WorkoutLoggerScreenProps> = ({
+  isSplashVisible = false,
+}) => {
   const workout = useActiveWorkout();
   const { resolvedTheme } = useTheme();
+  const stageContainerRef = useRef<HTMLDivElement>(null);
+
+  // Tutorial guiado para novos usuários (lazy)
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const onboardingCheckedRef = useRef(false);
 
   // Modais e Popovers
   const [isImporterOpen, setIsImporterOpen] = useState(false);
@@ -170,6 +185,64 @@ export const WorkoutLoggerScreen: React.FC = () => {
       if (holdIntervalRef.current) clearInterval(holdIntervalRef.current);
     };
   }, []);
+
+  const hasAnyOverlayOpenRef = useRef(false);
+  hasAnyOverlayOpenRef.current =
+    isDashboardOpen || isImporterOpen || isLibraryOpen || Boolean(comparisonReport);
+
+  useEffect(() => {
+    if (!workout.isReady || isSplashVisible || onboardingCheckedRef.current) return;
+
+    try {
+      if (window.localStorage.getItem('notrofia-onboarding-done') === '1') {
+        onboardingCheckedRef.current = true;
+        return;
+      }
+    } catch {
+      // ignora erro de leitura do localStorage
+    }
+
+    let cancelled = false;
+    let openTimer: ReturnType<typeof setTimeout> | null = null;
+
+    void Promise.all([
+      db.userSettings.get('default'),
+      db.workoutSessions.count(),
+      db.workoutTemplates.count(),
+    ]).then(([settings, sessionsCount, templatesCount]) => {
+      if (cancelled) return;
+      onboardingCheckedRef.current = true;
+
+      if (!settings?.hasCompletedOnboarding && sessionsCount === 0 && templatesCount === 0) {
+        openTimer = setTimeout(() => {
+          if (!cancelled && !hasAnyOverlayOpenRef.current) {
+            setShowOnboarding(true);
+          }
+        }, 260);
+      } else {
+        try {
+          window.localStorage.setItem('notrofia-onboarding-done', '1');
+        } catch {
+          // ignore
+        }
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (openTimer) clearTimeout(openTimer);
+    };
+  }, [workout.isReady, isSplashVisible]);
+
+  const completeOnboarding = () => {
+    setShowOnboarding(false);
+    try {
+      window.localStorage.setItem('notrofia-onboarding-done', '1');
+    } catch {
+      // ignore
+    }
+    void db.userSettings.update('default', { hasCompletedOnboarding: true });
+  };
 
   // Slots de treino no seletor superior: Rotinas do usuário + opção excepcional "Só Cardio"
   const workoutSlots =
@@ -497,7 +570,10 @@ export const WorkoutLoggerScreen: React.FC = () => {
 
   return (
     <>
-      <div className="relative grid grid-rows-[auto_1fr_auto] w-full h-full bg-[var(--nf-canvas)] text-[var(--nf-ink-strong)] px-5 pt-5 pb-6 select-none overflow-hidden transition-colors duration-200">
+      <div
+        ref={stageContainerRef}
+        className="relative grid grid-rows-[auto_1fr_auto] w-full h-full bg-[var(--nf-canvas)] text-[var(--nf-ink-strong)] px-5 pt-5 pb-6 select-none overflow-hidden transition-colors duration-200"
+      >
         {/* 1. CABEÇALHO SUPERIOR + 2. SELETOR DE TREINO */}
         <div>
           <header className="grid grid-cols-[1fr_auto_1fr] items-center">
@@ -537,7 +613,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
             </span>
 
             {/* Direita: Importador no 1º uso -> Streak animada quando já existe rotina definida */}
-            <div className="justify-self-end relative">
+            <div className="justify-self-end relative" data-tour="top-right-action">
               {!hasRoutineDefined ? (
                 <button
                   type="button"
@@ -808,7 +884,10 @@ export const WorkoutLoggerScreen: React.FC = () => {
           >
             {/* Nome do Exercício + Autocomplete PT-BR + Micro-dots */}
             <div className="relative mb-6 flex flex-col items-center justify-center w-full z-30">
-              <div className="min-h-[40px] flex items-center justify-center w-full">
+              <div
+                data-tour="exercise-area"
+                className="min-h-[40px] flex items-center justify-center w-full"
+              >
                 {isEditingExercise ? (
                   <div className="relative w-full flex justify-center">
                     <input
@@ -940,6 +1019,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
             {/* Seletor Central: Musculação (Reps × Kg/Placas) OU Cardio (Minutos + Barra) */}
             <div
               key={`mc-${metricsConfirmKey}`}
+              data-tour="metrics-area"
               className={`w-full flex justify-center ${
                 metricsConfirmKey > 0 ? 'anim-metrics-confirm' : ''
               }`}
@@ -1265,6 +1345,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
           <div className="justify-self-start flex items-center gap-2">
             <button
               type="button"
+              data-tour="techniques-btn"
               onClick={() => setShowTechMenu((prev) => !prev)}
               aria-label="Técnicas de Intensidade"
               className="relative w-[54px] h-[54px] rounded-[18px] bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
@@ -1298,6 +1379,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
             )}
             <button
               type="button"
+              data-tour="register-cta"
               onPointerDown={handleCtaPointerDown}
               onPointerUp={handleCtaPointerRelease}
               onPointerLeave={handleCtaPointerRelease}
@@ -1353,6 +1435,20 @@ export const WorkoutLoggerScreen: React.FC = () => {
             </button>
           </div>
         </footer>
+
+        {showOnboarding && (
+          <Suspense fallback={null}>
+            <OnboardingTour
+              containerRef={stageContainerRef}
+              hasRoutineDefined={hasRoutineDefined}
+              onFinish={completeOnboarding}
+              onOpenLibrary={() => {
+                completeOnboarding();
+                setIsLibraryOpen(true);
+              }}
+            />
+          </Suspense>
+        )}
       </div>
 
       {/* Mini-sheet Editorial de Observação da Série */}
@@ -1484,6 +1580,10 @@ export const WorkoutLoggerScreen: React.FC = () => {
             onOpenLibrary={() => {
               setIsDashboardOpen(false);
               setIsLibraryOpen(true);
+            }}
+            onReplayOnboarding={() => {
+              setIsDashboardOpen(false);
+              setShowOnboarding(true);
             }}
           />
         </Suspense>

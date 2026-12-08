@@ -37,6 +37,7 @@ interface SettingsTabProps {
   onDataMutated: () => Promise<void>;
   onOpenImporter: (tab: 'routine' | 'history') => void;
   onOpenLibrary?: () => void;
+  onReplayOnboarding?: () => void;
 }
 
 type SettingsSection = 'menu' | 'routine' | 'plates' | 'data';
@@ -404,6 +405,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   onDataMutated,
   onOpenImporter,
   onOpenLibrary,
+  onReplayOnboarding,
 }) => {
   const { preference: themePreference, setThemePreference } = useTheme();
   const [activeSection, setActiveSection] = useState<SettingsSection>('menu');
@@ -597,6 +599,24 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             </div>
             <ChevronRight className="w-4 h-4 text-[var(--nf-muted)] group-hover:translate-x-0.5 transition-transform" />
           </button>
+
+          {onReplayOnboarding && (
+            <button
+              type="button"
+              onClick={() => onReplayOnboarding()}
+              className="w-full py-4.5 flex items-center justify-between text-left group cursor-pointer"
+            >
+              <div>
+                <div className="font-display text-[15px] font-bold text-[var(--nf-ink)] group-hover:text-[#F24E1E] transition-colors">
+                  Tutorial guiado
+                </div>
+                <div className="text-[11.5px] text-[var(--nf-muted)] mt-0.5">
+                  Rever o passo a passo da tela principal
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[var(--nf-muted)] group-hover:translate-x-0.5 transition-transform" />
+            </button>
+          )}
         </>
       )}
 
