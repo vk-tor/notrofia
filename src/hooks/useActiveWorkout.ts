@@ -69,6 +69,14 @@ export interface RegisterSetOutcome {
   completedSessionId?: string; // Se definido, abre o quadro comparativo do treino!
 }
 
+function parseInitialReferenceReps(targetReps?: string): number | undefined {
+  if (!targetReps) return undefined;
+  const match = targetReps.match(/\d+/);
+  if (!match) return undefined;
+  const parsed = Number(match[0]);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
 export function useActiveWorkout() {
   const [isReady, setIsReady] = useState(false);
 
@@ -92,6 +100,7 @@ export function useActiveWorkout() {
   const [activeTemplateItemIndex, setActiveTemplateItemIndex] = useState<number>(0);
   const [exerciseType, setExerciseType] = useState<ExerciseType>('strength');
   const [targetSets, setTargetSets] = useState<number | undefined>(undefined);
+  const [targetReps, setTargetReps] = useState<string | undefined>(undefined);
 
   // Musculação
   const [reps, setRepsState] = useState<number>(0);
@@ -127,36 +136,46 @@ export function useActiveWorkout() {
   sessionIdRef.current = sessionId;
   const loadedDateRef = useRef<string>(formatLocalDateISO());
 
-  // Hidrata os controles numéricos a partir de um UserExercise do Dexie
+  // Hidrata os controles numéricos a partir de um UserExercise do Dexie (ou sugestão da biblioteca)
   const hydrateMetricsFromUserExercise = useCallback(
     (
       userEx: UserExercise | null,
       fallbackType: ExerciseType = 'strength',
       fallbackUnit?: WeightUnit,
-      fallbackDuration?: number
+      fallbackDuration?: number,
+      fallbackTargetReps?: string
     ) => {
       if (!userEx) {
+        const refReps = fallbackType !== 'cardio' ? parseInitialReferenceReps(fallbackTargetReps) : undefined;
         setExerciseType(fallbackType);
         setWeightUnitState(fallbackUnit || 'kg');
-        setRepsState(0);
+        setRepsState(refReps ?? 0);
         setWeightState(0);
         setExtraKgState(0);
         setDurationMinState(fallbackDuration || 20);
         setDistanceKmState(undefined);
-        setIsRepsInherited(false);
+        setIsRepsInherited(Boolean(refReps));
         setIsWeightInherited(false);
         return;
       }
 
-      const hasHistory =
+      const refReps =
+        userEx.type !== 'cardio' && (!userEx.lastReps || userEx.lastReps <= 0)
+          ? parseInitialReferenceReps(fallbackTargetReps)
+          : undefined;
+      const nextReps =
+        userEx.lastReps && userEx.lastReps > 0 ? userEx.lastReps : (refReps ?? 0);
+      const hasRepsSeed =
+        userEx.type !== 'cardio' && ((userEx.lastReps ?? 0) > 0 || Boolean(refReps));
+      const hasWeightSeed =
         userEx.type === 'cardio'
           ? Boolean(userEx.lastDurationMin)
-          : Boolean(userEx.lastReps || userEx.lastWeightKg);
+          : Boolean(userEx.lastWeightKg);
 
       setExerciseType(userEx.type);
       setWeightUnitState(userEx.weightUnit || fallbackUnit || 'kg');
       setKgPerPlate(userEx.kgPerPlate || 5);
-      setRepsState(userEx.lastReps ?? 0);
+      setRepsState(nextReps);
       setWeightState(userEx.lastWeightKg ?? 0);
       setExtraKgState(userEx.lastExtraWeightKg ?? 0);
       setDurationMinState(userEx.lastDurationMin ?? fallbackDuration ?? 20);
@@ -166,8 +185,8 @@ export function useActiveWorkout() {
           ? userEx.lastIntensity
           : 'Moderada'
       );
-      setIsRepsInherited(hasHistory);
-      setIsWeightInherited(hasHistory);
+      setIsRepsInherited(hasRepsSeed);
+      setIsWeightInherited(hasWeightSeed);
     },
     []
   );
@@ -218,6 +237,7 @@ export function useActiveWorkout() {
         setExerciseType('cardio');
         setSetNumber(todayLogs.length + 1);
         setTargetSets(1);
+        setTargetReps(undefined);
         setIsSubSetContinuation(false);
         setContinuationTechnique(null);
         setParentSetIdForContinuation(undefined);
@@ -239,8 +259,10 @@ export function useActiveWorkout() {
         setActiveUserExerciseId(cur.currentUserExerciseId);
         setExerciseNameState(matchedItem?.exerciseName || cur.currentExerciseName);
         setExerciseType(matchedItem?.type || cur.currentExerciseType);
+        const resolvedTargetReps = matchedItem?.targetReps ?? cur.targetReps;
         setSetNumber(cur.currentSetNumber);
         setTargetSets(matchedItem?.targetSets ?? cur.targetSets);
+        setTargetReps(resolvedTargetReps);
         setIsSubSetContinuation(cur.retainForContinuation);
         setContinuationTechnique(
           cur.retainForContinuation ? cur.continuationTechnique || 'drop' : null
@@ -250,7 +272,13 @@ export function useActiveWorkout() {
         const userEx = cur.currentUserExerciseId
           ? (await db.userExercises.get(cur.currentUserExerciseId)) || null
           : null;
-        hydrateMetricsFromUserExercise(userEx, cur.currentExerciseType);
+        hydrateMetricsFromUserExercise(
+          userEx,
+          cur.currentExerciseType,
+          matchedItem?.weightUnit,
+          matchedItem?.targetDurationMin,
+          resolvedTargetReps
+        );
         setIsRepsInherited(cur.isGhostState);
         setIsWeightInherited(cur.isGhostState);
       } else if (startup.activeTemplate) {
@@ -263,6 +291,7 @@ export function useActiveWorkout() {
         setExerciseNameState(cursor.currentExerciseName);
         setSetNumber(cursor.currentSetNumber);
         setTargetSets(cursor.targetSets);
+        setTargetReps(cursor.targetReps);
         setIsSubSetContinuation(false);
         setContinuationTechnique(null);
         setParentSetIdForContinuation(undefined);
@@ -270,7 +299,8 @@ export function useActiveWorkout() {
           userExercise,
           cursor.currentExerciseType,
           startup.activeTemplate.items[0]?.weightUnit,
-          startup.activeTemplate.items[0]?.targetDurationMin
+          startup.activeTemplate.items[0]?.targetDurationMin,
+          cursor.targetReps
         );
       }
     } else if (startup.activeTemplate) {
@@ -287,6 +317,7 @@ export function useActiveWorkout() {
       setExerciseNameState(cursor.currentExerciseName);
       setSetNumber(1);
       setTargetSets(cursor.targetSets);
+      setTargetReps(cursor.targetReps);
       setIsSubSetContinuation(false);
       setContinuationTechnique(null);
       setParentSetIdForContinuation(undefined);
@@ -294,7 +325,8 @@ export function useActiveWorkout() {
         userExercise,
         cursor.currentExerciseType,
         startup.activeTemplate.items[0]?.weightUnit,
-        startup.activeTemplate.items[0]?.targetDurationMin
+        startup.activeTemplate.items[0]?.targetDurationMin,
+        cursor.targetReps
       );
     } else {
       // Modo A — Primeiro Uso Vazio
@@ -307,6 +339,7 @@ export function useActiveWorkout() {
       setActiveTemplateItemIndex(0);
       setExerciseType('strength');
       setTargetSets(undefined);
+      setTargetReps(undefined);
       setRepsState(0);
       setWeightState(0);
       setWeightUnitState('kg');
@@ -383,13 +416,20 @@ export function useActiveWorkout() {
       setActiveUserExerciseId(item.userExerciseId);
       setExerciseNameState(userEx?.customName || item.exerciseName);
       setTargetSets(item.targetSets);
+      setTargetReps(item.targetReps);
       setSetNumber(nextSetNum);
       setTechnique('normal');
       setSetNotes('');
       setIsSubSetContinuation(false);
       setContinuationTechnique(null);
       setParentSetIdForContinuation(undefined);
-      hydrateMetricsFromUserExercise(userEx, item.type, item.weightUnit, item.targetDurationMin);
+      hydrateMetricsFromUserExercise(
+        userEx,
+        item.type,
+        item.weightUnit,
+        item.targetDurationMin,
+        item.targetReps
+      );
 
       if (sessionIdRef.current) {
         await persistCursor(sessionIdRef.current, {
@@ -399,6 +439,7 @@ export function useActiveWorkout() {
           currentExerciseType: userEx?.type || item.type,
           currentSetNumber: nextSetNum,
           targetSets: item.targetSets,
+          targetReps: item.targetReps,
           isGhostState: true,
           retainForContinuation: false,
           continuationTechnique: undefined,
@@ -475,6 +516,7 @@ export function useActiveWorkout() {
     setExerciseNameState(recentCardio.customName);
     setExerciseType('cardio');
     setTargetSets(1);
+    setTargetReps(undefined);
     setSetNumber(nextSetNum);
     hydrateMetricsFromUserExercise(recentCardio, 'cardio', 'kg', recentCardio.lastDurationMin || 25);
   }, [hydrateMetricsFromUserExercise]);
@@ -518,6 +560,7 @@ export function useActiveWorkout() {
       setExerciseNameState(userEx.customName);
       setSetNumber(1);
       setTargetSets(undefined);
+      setTargetReps(undefined);
       setTechnique('normal');
       setIsSubSetContinuation(false);
       setContinuationTechnique(null);
@@ -560,6 +603,7 @@ export function useActiveWorkout() {
       setActiveUserExerciseId(userEx.id);
       setSetNumber(1);
       setTargetSets(undefined);
+      setTargetReps(undefined);
       setTechnique('normal');
       setIsSubSetContinuation(false);
       setContinuationTechnique(null);
@@ -993,6 +1037,7 @@ export function useActiveWorkout() {
           currentExerciseType: exerciseType,
           currentSetNumber: setNumber,
           targetSets,
+          targetReps,
           isGhostState: true,
           retainForContinuation: true,
           continuationTechnique: retainedTech,
@@ -1028,6 +1073,7 @@ export function useActiveWorkout() {
           currentExerciseType: exerciseType,
           currentSetNumber: extraSetNum,
           targetSets,
+          targetReps,
           isGhostState: true,
           retainForContinuation: false,
           continuationTechnique: undefined,
@@ -1125,6 +1171,7 @@ export function useActiveWorkout() {
         currentExerciseType: exerciseType,
         currentSetNumber: nextSet,
         targetSets,
+        targetReps,
         isGhostState: true,
         retainForContinuation: false,
         continuationTechnique: undefined,
@@ -1161,6 +1208,7 @@ export function useActiveWorkout() {
       intensity,
       activeTemplateItemIndex,
       targetSets,
+      targetReps,
       editingSetLogId,
       editingFrontierSetNumber,
       isCardioOnlyMode,
@@ -1298,6 +1346,7 @@ export function useActiveWorkout() {
     exerciseName,
     exerciseType,
     targetSets,
+    targetReps,
     reps,
     weight,
     weightUnit,

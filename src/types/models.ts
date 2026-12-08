@@ -50,6 +50,7 @@ export interface WorkoutTemplateItem {
   userExerciseId: string;
   exerciseName: string;
   targetSets: number;
+  targetReps?: string;
   type: ExerciseType;
   weightUnit?: WeightUnit;
   targetDurationMin?: number;
@@ -64,6 +65,7 @@ export interface ActiveQueueCursor {
   currentExerciseType: ExerciseType;
   currentSetNumber: number;
   targetSets?: number;
+  targetReps?: string;
   isGhostState: boolean;
   retainForContinuation: boolean;
   continuationTechnique?: SetTechnique;

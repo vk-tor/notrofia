@@ -195,6 +195,7 @@ export async function buildInitialCursorForTemplate(
       currentExerciseType: userEx?.type || item.type,
       currentSetNumber: 1,
       targetSets: item.targetSets,
+      targetReps: item.targetReps,
       isGhostState: true,
       retainForContinuation: false,
     },

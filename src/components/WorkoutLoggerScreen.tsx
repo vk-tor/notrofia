@@ -1079,6 +1079,20 @@ export const WorkoutLoggerScreen: React.FC = () => {
                     /{workout.targetSets}
                   </span>
                 )}
+                {workout.exerciseType !== 'cardio' &&
+                  workout.targetReps &&
+                  !isExtraSetActive &&
+                  !workout.isSubSetContinuation &&
+                  workout.technique === 'normal' && (
+                    <>
+                      <span className="opacity-35">·</span>
+                      <span className="font-numeric text-[11.5px] font-semibold opacity-75">
+                        {/[a-zA-Z]/.test(workout.targetReps)
+                          ? workout.targetReps
+                          : `${workout.targetReps} reps`}
+                      </span>
+                    </>
+                  )}
                 {isExtraSetActive && (
                   <>
                     <span className="opacity-40">·</span>

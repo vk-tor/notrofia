@@ -263,28 +263,43 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
                 {item.targetDurationMin || 20}m
               </span>
             ) : (
-              <div className="inline-flex items-center gap-1 shrink-0 font-numeric text-[12px] font-bold text-[var(--nf-ink)]">
-                <button
-                  type="button"
-                  aria-label="Diminuir séries"
-                  onClick={() =>
-                    void updateItem(idx, { targetSets: Math.max(1, (item.targetSets || 3) - 1) })
-                  }
-                  className="w-5 h-5 rounded-full bg-[var(--nf-pill)] flex items-center justify-center hover:bg-[var(--nf-pill-hover)] cursor-pointer"
-                >
-                  −
-                </button>
-                <span className="w-5 text-center">{item.targetSets || 3}</span>
-                <button
-                  type="button"
-                  aria-label="Aumentar séries"
-                  onClick={() =>
-                    void updateItem(idx, { targetSets: Math.min(20, (item.targetSets || 3) + 1) })
-                  }
-                  className="w-5 h-5 rounded-full bg-[var(--nf-pill)] flex items-center justify-center hover:bg-[var(--nf-pill-hover)] cursor-pointer"
-                >
-                  +
-                </button>
+              <div className="inline-flex items-center gap-1.5 shrink-0">
+                <input
+                  type="text"
+                  defaultValue={item.targetReps || ''}
+                  onBlur={(e) => {
+                    const val = e.target.value.trim();
+                    if (val !== (item.targetReps || '')) {
+                      void updateItem(idx, { targetReps: val || undefined });
+                    }
+                  }}
+                  placeholder="reps"
+                  aria-label={`Repetições de referência de ${item.exerciseName}`}
+                  className="w-14 text-center font-numeric text-[11px] font-semibold text-[var(--nf-muted)] bg-[var(--nf-pill)]/60 rounded-lg py-1 px-1 placeholder:text-[var(--nf-faint)] focus:outline-none focus:ring-1 focus:ring-[#F24E1E]/40"
+                />
+                <div className="inline-flex items-center gap-1 font-numeric text-[12px] font-bold text-[var(--nf-ink)]">
+                  <button
+                    type="button"
+                    aria-label="Diminuir séries"
+                    onClick={() =>
+                      void updateItem(idx, { targetSets: Math.max(1, (item.targetSets || 3) - 1) })
+                    }
+                    className="w-5 h-5 rounded-full bg-[var(--nf-pill)] flex items-center justify-center hover:bg-[var(--nf-pill-hover)] cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <span className="w-5 text-center">{item.targetSets || 3}</span>
+                  <button
+                    type="button"
+                    aria-label="Aumentar séries"
+                    onClick={() =>
+                      void updateItem(idx, { targetSets: Math.min(20, (item.targetSets || 3) + 1) })
+                    }
+                    className="w-5 h-5 rounded-full bg-[var(--nf-pill)] flex items-center justify-center hover:bg-[var(--nf-pill-hover)] cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
             )}
 

@@ -22,6 +22,7 @@ async function convertPresetDayToItems(day: PresetWorkoutDay): Promise<WorkoutTe
       userExerciseId: userEx.id,
       exerciseName: userEx.customName,
       targetSets: isCardio ? 1 : Math.max(1, ex.targetSets),
+      targetReps: isCardio ? undefined : ex.repHint,
       type: userEx.type,
       weightUnit: ex.weightUnit || userEx.weightUnit || 'kg',
       targetDurationMin: isCardio ? ex.targetDurationMin || 20 : undefined,
