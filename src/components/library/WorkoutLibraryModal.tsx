@@ -215,79 +215,46 @@ export const WorkoutLibraryModal: React.FC<WorkoutLibraryModalProps> = ({
                   Nenhum treino encontrado para este filtro.
                 </div>
               ) : (
-                filteredPresets.map((preset) =>
-                  preset.bannerUrl ? (
-                    /* Card com Banner Editorial Comprimido */
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => handleSelectPreset(preset)}
-                      className="w-full text-left rounded-2xl overflow-hidden ring-1 ring-[var(--nf-ring)] bg-[var(--nf-surface)] group active:scale-[0.99] transition-transform cursor-pointer"
-                    >
-                      <div className="relative h-32 w-full bg-[#111622] overflow-hidden">
-                        <img
-                          src={preset.bannerUrl}
-                          alt={preset.title}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover opacity-90 group-hover:scale-[1.03] transition-transform duration-300"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0D111A]/95 via-[#0D111A]/40 to-transparent" />
+                filteredPresets.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleSelectPreset(preset)}
+                    className="w-full text-left rounded-2xl overflow-hidden ring-1 ring-[var(--nf-ring)] bg-[var(--nf-surface)] group active:scale-[0.99] transition-transform cursor-pointer"
+                  >
+                    <div className="relative h-32 w-full bg-[#111622] overflow-hidden">
+                      <img
+                        src={preset.bannerUrl}
+                        alt={preset.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover opacity-90 group-hover:scale-[1.03] transition-transform duration-300"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0D111A]/95 via-[#0D111A]/40 to-transparent" />
 
-                        <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded-full bg-[#F24E1E] text-white text-[10px] font-bold tracking-wide">
-                            {preset.frequencyLabel}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full bg-black/50 text-white/90 text-[10px] font-semibold backdrop-blur-xs">
-                            {preset.difficulty}
-                          </span>
-                        </div>
-
-                        <div className="absolute bottom-2.5 left-3.5 right-3 flex items-end justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="font-display text-[15.5px] font-bold text-white leading-tight truncate">
-                              {preset.title}
-                            </div>
-                            <div className="text-[11px] text-white/75 truncate mt-0.5">
-                              {preset.subtitle}
-                            </div>
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-white/80 shrink-0" />
-                        </div>
+                      <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-full bg-[#F24E1E] text-white text-[10px] font-bold tracking-wide">
+                          {preset.frequencyLabel}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-black/50 text-white/90 text-[10px] font-semibold backdrop-blur-xs">
+                          {preset.difficulty}
+                        </span>
                       </div>
-                    </button>
-                  ) : (
-                    /* Linha Editorial Minimalista (sem banner fotográfico) */
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => handleSelectPreset(preset)}
-                      className="w-full text-left py-3.5 pl-3.5 pr-1 border-l-2 border-[#F24E1E]/80 border-b border-b-[var(--nf-hairline)] flex items-center justify-between gap-3 group hover:border-l-[#F24E1E] transition-colors cursor-pointer"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-display text-[15px] font-bold text-[var(--nf-ink)] group-hover:text-[#F24E1E] transition-colors truncate">
+
+                      <div className="absolute bottom-2.5 left-3.5 right-3 flex items-end justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-display text-[15.5px] font-bold text-white leading-tight truncate">
                             {preset.title}
-                          </span>
+                          </div>
+                          <div className="text-[11px] text-white/75 truncate mt-0.5">
+                            {preset.subtitle}
+                          </div>
                         </div>
-                        <div className="text-[11.5px] text-[var(--nf-muted)] truncate mt-0.5">
-                          {preset.subtitle}
-                        </div>
-                        <div className="flex items-center gap-2 mt-1.5 text-[10.5px] font-bold text-[var(--nf-subtle)]">
-                          <span className="text-[#F24E1E]">{preset.frequencyLabel}</span>
-                          <span>·</span>
-                          <span>{preset.difficulty}</span>
-                          <span>·</span>
-                          <span>
-                            {preset.workouts.length}{' '}
-                            {preset.workouts.length === 1 ? 'treino' : 'treinos'}
-                          </span>
-                        </div>
+                        <ChevronRight className="w-4 h-4 text-white/80 shrink-0" />
                       </div>
-                      <ChevronRight className="w-4 h-4 text-[var(--nf-muted)] group-hover:translate-x-0.5 transition-transform shrink-0" />
-                    </button>
-                  )
-                )
+                    </div>
+                  </button>
+                ))
               )}
             </div>
           </>
@@ -298,51 +265,32 @@ export const WorkoutLibraryModal: React.FC<WorkoutLibraryModalProps> = ({
         ================================================================ */}
         {selectedPreset && previewDay && (
           <>
-            <div className="flex-1 overflow-y-auto">
-              {/* Hero Banner ou Cabeçalho Tipográfico */}
-              {selectedPreset.bannerUrl ? (
-                <div className="relative h-40 w-full bg-[#111622] overflow-hidden">
-                  <img
-                    src={selectedPreset.bannerUrl}
-                    alt={selectedPreset.title}
-                    className="w-full h-full object-cover opacity-90"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0D111A] via-[#0D111A]/40 to-transparent" />
-                  <div className="absolute bottom-3.5 left-6 right-6">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <span className="px-2 py-0.5 rounded-full bg-[#F24E1E] text-white text-[10px] font-bold">
-                        {selectedPreset.frequencyLabel}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-semibold backdrop-blur-xs">
-                        {selectedPreset.difficulty}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-[20px] font-bold text-white leading-tight">
-                      {selectedPreset.title}
-                    </h3>
-                    <p className="text-[11.5px] text-white/75 mt-0.5">
-                      {selectedPreset.subtitle}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="px-6 pt-5 pb-4 border-b border-[var(--nf-hairline)]">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="px-2 py-0.5 rounded-full bg-[#F24E1E]/14 text-[#F24E1E] text-[10.5px] font-bold">
+            <div className="flex-1 overflow-y-auto no-scrollbar">
+              {/* Hero Banner */}
+              <div className="relative h-44 w-full bg-[#111622] overflow-hidden">
+                <img
+                  src={selectedPreset.bannerUrl}
+                  alt={selectedPreset.title}
+                  className="w-full h-full object-cover opacity-90"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0D111A] via-[#0D111A]/40 to-transparent" />
+                <div className="absolute bottom-3.5 left-6 right-6">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <span className="px-2 py-0.5 rounded-full bg-[#F24E1E] text-white text-[10px] font-bold">
                       {selectedPreset.frequencyLabel}
                     </span>
-                    <span className="text-[11px] font-semibold text-[var(--nf-muted)]">
+                    <span className="px-2 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-semibold backdrop-blur-xs">
                       {selectedPreset.difficulty}
                     </span>
                   </div>
-                  <h3 className="font-display text-[20px] font-bold text-[var(--nf-ink)] leading-tight">
+                  <h3 className="font-display text-[20px] font-bold text-white leading-tight">
                     {selectedPreset.title}
                   </h3>
-                  <p className="text-[12px] text-[var(--nf-muted)] mt-0.5">
+                  <p className="text-[11.5px] text-white/75 mt-0.5">
                     {selectedPreset.subtitle}
                   </p>
                 </div>
-              )}
+              </div>
 
               <div className="px-6 py-4 space-y-4">
                 <p className="text-[12.5px] leading-relaxed text-[var(--nf-muted)]">

@@ -34,7 +34,7 @@ export interface WorkoutPreset {
   frequencyLabel: string;
   recommendedMode: ScheduleMode;
   priorities: PresetPriorityTag[];
-  bannerUrl?: string;
+  bannerUrl: string;
   philosophy: string;
   warning?: string;
   isSingleSession?: boolean;
@@ -54,6 +54,7 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     frequencyLabel: '3×/sem',
     recommendedMode: 'auto-weekly',
     priorities: ['Iniciante', 'Hipertrofia'],
+    bannerUrl: '/banners/fullbody.jpg',
     philosophy:
       'Base clássica para quem está começando ou treina 3 dias por semana. Trabalha grandes movimentos multiarticulares em cada ida à academia.',
     workouts: [
@@ -104,6 +105,7 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     frequencyLabel: '4×/sem',
     recommendedMode: 'auto-weekly',
     priorities: ['Hipertrofia', 'Iniciante'],
+    bannerUrl: '/banners/upper-lower.jpg',
     philosophy:
       'Divisão equilibrada entre dias de membros superiores e inferiores, garantindo alta frequência com excelente recuperação.',
     workouts: [
@@ -165,6 +167,7 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     frequencyLabel: 'Cíclico 3–6×',
     recommendedMode: 'cyclic',
     priorities: ['Hipertrofia'],
+    bannerUrl: '/banners/ppl.jpg',
     philosophy:
       'Um dos splits mais populares da musculação moderna: agrupa sinergistas para máxima eficiência mecânica no modo cíclico do Notrofia.',
     workouts: [
@@ -215,6 +218,7 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     frequencyLabel: '5×/sem',
     recommendedMode: 'auto-weekly',
     priorities: ['Hipertrofia'],
+    bannerUrl: '/banners/abcde.jpg',
     philosophy:
       'Divisão tradicional de segunda a sexta que permite volume concentrado e múltiplas variações de ângulo por músculo.',
     workouts: [
@@ -336,7 +340,7 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     frequencyLabel: '4×/sem',
     recommendedMode: 'auto-weekly',
     priorities: ['Glúteos', 'Hipertrofia'],
-    bannerUrl: '/banners/strong-curves.jpg',
+    bannerUrl: '/banners/glutes-lower.jpg',
     philosophy:
       'Estrutura Lower/Upper voltada para máximo desenvolvimento de glúteos e posteriores sem descuidar de postura, ombros e dorsais.',
     workouts: [
@@ -454,7 +458,7 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
   {
     id: 'mike-mentzer-heavy-duty',
     title: 'Heavy Duty · Mike Mentzer',
-    subtitle: 'Ideal Routine — Máxima intensidade e super-recuperação',
+    subtitle: 'Ideal Routine · 1 série máxima até a falha',
     category: 'legends',
     difficulty: 'Avançado',
     frequencyLabel: 'Cíclico HIT',
@@ -647,6 +651,7 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     frequencyLabel: 'Treino Único',
     recommendedMode: 'cyclic',
     priorities: ['Prehab', 'Só Hoje', 'Iniciante'],
+    bannerUrl: '/banners/core-rehab.svg',
     philosophy:
       'Protocolo do Dr. Stuart McGill focado em resistência isométrica (8–10s por repetição em pirâmide 5-3-1) para estabilizar a coluna sem sobrecarga compressiva.',
     warning:
@@ -673,6 +678,7 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     frequencyLabel: '2 Sessões',
     recommendedMode: 'cyclic',
     priorities: ['Prehab', 'Iniciante'],
+    bannerUrl: '/banners/prehab-mobility.svg',
     philosophy:
       'Sessões curtas preventivas para melhorar rotação torácica, controle escapular, dorsiflexão de tornozelo e resistência do tendão patelar.',
     warning:

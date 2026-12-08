@@ -84,7 +84,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /\/banners\/.*\.(?:webp|jpg|jpeg|png)$/i,
+            urlPattern: /\/banners\/.*\.(?:webp|jpg|jpeg|png|svg)$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'notrofia-banners',

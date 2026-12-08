@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <defs>
+    <radialGradient id="bg-mob" cx="50%" cy="44%" r="68%">
+      <stop offset="0%" stop-color="#1E273B" />
+      <stop offset="56%" stop-color="#111622" />
+      <stop offset="100%" stop-color="#090D16" />
+    </radialGradient>
+    <radialGradient id="glow-mob" cx="34%" cy="44%" r="28%">
+      <stop offset="0%" stop-color="#F24E1E" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#F24E1E" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-mob-2" cx="66%" cy="44%" r="28%">
+      <stop offset="0%" stop-color="#F24E1E" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#F24E1E" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="640" height="320" fill="url(#bg-mob)" />
+  <rect width="640" height="320" fill="url(#glow-mob)" />
+  <rect width="640" height="320" fill="url(#glow-mob-2)" />
+
+  <!-- Subtle calibration horizon -->
+  <g stroke="#FAF9F5" stroke-opacity="0.06" stroke-width="1">
+    <line x1="320" y1="24" x2="320" y2="270" />
+    <line x1="60" y1="146" x2="580" y2="146" />
+  </g>
+
+  <!-- Left articulation: Shoulder & Scapular sweep arc -->
+  <g transform="translate(210 146)">
+    <circle cx="0" cy="0" r="64" stroke="#FAF9F5" stroke-opacity="0.16" stroke-width="1.2" stroke-dasharray="4 5" />
+    <path d="M-38 -52 A64 64 0 0 1 56 -30" stroke="#F24E1E" stroke-width="2.6" stroke-linecap="round" />
+    <path d="M0 0 L-34 -46 M0 0 L52 -28" stroke="#FAF9F5" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round" />
+    <circle cx="0" cy="0" r="11" fill="#182032" stroke="#FAF9F5" stroke-width="2.2" />
+    <circle cx="0" cy="0" r="4.5" fill="#F24E1E" />
+  </g>
+
+  <!-- Right articulation: Knee & Ankle dorsiflexion arc -->
+  <g transform="translate(430 146)">
+    <circle cx="0" cy="0" r="64" stroke="#FAF9F5" stroke-opacity="0.16" stroke-width="1.2" stroke-dasharray="4 5" />
+    <path d="M-48 28 A56 56 0 0 1 42 -38" stroke="#F24E1E" stroke-width="2.6" stroke-linecap="round" />
+    <path d="M-44 26 L0 0 L40 -36" stroke="#FAF9F5" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="0" cy="0" r="11" fill="#182032" stroke="#FAF9F5" stroke-width="2.2" />
+    <circle cx="0" cy="0" r="4.5" fill="#F24E1E" />
+  </g>
+</svg>
