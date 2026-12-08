@@ -46,6 +46,20 @@ const PRIORITY_FILTERS: ('Todas' | PresetPriorityTag)[] = [
 
 const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
+const LEGEND_FONTS_LINK_ID = 'notrofia-legend-fonts';
+const LEGEND_FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=Anton&family=Black+Ops+One&family=Cinzel:wght@700;800&family=Playfair+Display:ital,wght@1,700&family=Syne:wght@700;800&display=swap';
+
+function ensureLegendFontsLoaded(): void {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById(LEGEND_FONTS_LINK_ID)) return;
+  const link = document.createElement('link');
+  link.id = LEGEND_FONTS_LINK_ID;
+  link.rel = 'stylesheet';
+  link.href = LEGEND_FONTS_HREF;
+  document.head.appendChild(link);
+}
+
 export const WorkoutLibraryModal: React.FC<WorkoutLibraryModalProps> = ({
   isOpen,
   hasExistingRoutine,
@@ -60,9 +74,10 @@ export const WorkoutLibraryModal: React.FC<WorkoutLibraryModalProps> = ({
   const [showReplaceChoice, setShowReplaceChoice] = useState<boolean>(false);
   const [isApplying, setIsApplying] = useState<boolean>(false);
 
-  // Carrega o catálogo de treinos sob demanda (0 KB no carregamento inicial do app)
+  // Carrega o catálogo e as fontes temáticas das lendas sob demanda (0 KB no boot)
   useEffect(() => {
     if (!isOpen) return;
+    ensureLegendFontsLoaded();
     let active = true;
     import('../../data/workoutPresets').then((mod) => {
       if (active) setPresets(mod.WORKOUT_PRESETS);
@@ -228,6 +243,11 @@ export const WorkoutLibraryModal: React.FC<WorkoutLibraryModalProps> = ({
                         alt={preset.title}
                         loading="lazy"
                         decoding="async"
+                        style={
+                          preset.bannerPosition
+                            ? { objectPosition: preset.bannerPosition }
+                            : undefined
+                        }
                         className="w-full h-full object-cover opacity-90 group-hover:scale-[1.03] transition-transform duration-300"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0D111A]/95 via-[#0D111A]/40 to-transparent" />
@@ -243,7 +263,18 @@ export const WorkoutLibraryModal: React.FC<WorkoutLibraryModalProps> = ({
 
                       <div className="absolute bottom-2.5 left-3.5 right-3 flex items-end justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="font-display text-[15.5px] font-bold text-white leading-tight truncate">
+                          <div
+                            style={
+                              preset.titleFontFamily
+                                ? { fontFamily: preset.titleFontFamily }
+                                : undefined
+                            }
+                            className={`text-white leading-tight truncate ${
+                              preset.titleFontClass
+                                ? `text-[16.5px] ${preset.titleFontClass}`
+                                : 'font-display text-[15.5px] font-bold'
+                            }`}
+                          >
                             {preset.title}
                           </div>
                           <div className="text-[11px] text-white/75 truncate mt-0.5">
@@ -271,6 +302,11 @@ export const WorkoutLibraryModal: React.FC<WorkoutLibraryModalProps> = ({
                 <img
                   src={selectedPreset.bannerUrl}
                   alt={selectedPreset.title}
+                  style={
+                    selectedPreset.bannerPosition
+                      ? { objectPosition: selectedPreset.bannerPosition }
+                      : undefined
+                  }
                   className="w-full h-full object-cover opacity-90"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0D111A] via-[#0D111A]/40 to-transparent" />
@@ -283,7 +319,18 @@ export const WorkoutLibraryModal: React.FC<WorkoutLibraryModalProps> = ({
                       {selectedPreset.difficulty}
                     </span>
                   </div>
-                  <h3 className="font-display text-[20px] font-bold text-white leading-tight">
+                  <h3
+                    style={
+                      selectedPreset.titleFontFamily
+                        ? { fontFamily: selectedPreset.titleFontFamily }
+                        : undefined
+                    }
+                    className={`text-white leading-tight ${
+                      selectedPreset.titleFontClass
+                        ? `text-[22px] ${selectedPreset.titleFontClass}`
+                        : 'font-display text-[20px] font-bold'
+                    }`}
+                  >
                     {selectedPreset.title}
                   </h3>
                   <p className="text-[11.5px] text-white/75 mt-0.5">

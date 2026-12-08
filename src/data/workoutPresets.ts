@@ -35,6 +35,9 @@ export interface WorkoutPreset {
   recommendedMode: ScheduleMode;
   priorities: PresetPriorityTag[];
   bannerUrl: string;
+  bannerPosition?: string;
+  titleFontFamily?: string;
+  titleFontClass?: string;
   philosophy: string;
   warning?: string;
   isSingleSession?: boolean;
@@ -404,6 +407,9 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     recommendedMode: 'cyclic',
     priorities: ['Alta Intensidade', 'Só Hoje', 'Hipertrofia'],
     bannerUrl: '/banners/platz.jpg',
+    bannerPosition: '50% 56%',
+    titleFontFamily: '"Anton", Impact, sans-serif',
+    titleFontClass: 'uppercase tracking-[0.04em] font-normal',
     isSingleSession: true,
     philosophy:
       'Amplitude total (ATG), volume altíssimo e séries longas até o limite psicológico. Ideal para testar em uma sessão especial ("Fazer só hoje").',
@@ -434,6 +440,9 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     recommendedMode: 'cyclic',
     priorities: ['Alta Intensidade', 'Só Hoje'],
     bannerUrl: '/banners/yates.jpg',
+    bannerPosition: '50% 22%',
+    titleFontFamily: '"Black Ops One", Impact, sans-serif',
+    titleFontClass: 'uppercase tracking-[0.04em] font-normal',
     isSingleSession: true,
     philosophy:
       'Pré-exaustão dos dorsais com pullover seguida de movimentos compostos pesados em apenas 1 série válida máxima por exercício (após 1–2 séries de aquecimento).',
@@ -465,6 +474,9 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     recommendedMode: 'cyclic',
     priorities: ['Alta Intensidade', 'Hipertrofia'],
     bannerUrl: '/banners/mentzer.jpg',
+    bannerPosition: '50% 16%',
+    titleFontFamily: '"Playfair Display", Georgia, serif',
+    titleFontClass: 'italic font-bold tracking-[-0.01em]',
     philosophy:
       'Divisão rotativa em 4 treinos usando superséries de pré-exaustão (isolador direto para composto) e apenas 1 série válida levada à falha muscular momentânea.',
     warning:
@@ -523,6 +535,9 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     recommendedMode: 'auto-weekly',
     priorities: ['Hipertrofia', 'Alta Intensidade'],
     bannerUrl: '/banners/arnold.jpg',
+    bannerPosition: '50% 24%',
+    titleFontFamily: '"Cinzel", Georgia, serif',
+    titleFontClass: 'uppercase tracking-[0.06em] font-extrabold',
     philosophy:
       'Assinatura de Arnold Schwarzenegger: antagonistas no mesmo treino (Peito & Costas) em pirâmide de carga, atingindo cada músculo duas vezes na semana.',
     workouts: [
@@ -575,6 +590,9 @@ export const WORKOUT_PRESETS: WorkoutPreset[] = [
     recommendedMode: 'cyclic',
     priorities: ['Hipertrofia', 'Alta Intensidade'],
     bannerUrl: '/banners/cbum.jpg',
+    bannerPosition: '50% 18%',
+    titleFontFamily: '"Syne", sans-serif',
+    titleFontClass: 'font-extrabold tracking-[0.02em]',
     philosophy:
       'Inspirado na rotação de Chris Bumstead: divide quadríceps de posteriores/glúteos e destaca ombros e dorsais com controle excêntrico rigoroso.',
     workouts: [
