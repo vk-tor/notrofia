@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { db } from '../db/database';
 import { importBackupFromJson } from './backupService';
 import type {
@@ -88,10 +87,12 @@ Regras:
 Meu histórico de treinos:
 [COLE SEU HISTÓRICO AQUI]`;
 
-function normalizeDateCell(raw: unknown): string {
-  if (typeof raw === 'number' && raw > 30000) {
+type ExcelSerialParser = (serial: number) => { y: number; m: number; d: number } | null | undefined;
+
+function normalizeDateCell(raw: unknown, parseExcelSerial?: ExcelSerialParser): string {
+  if (typeof raw === 'number' && raw > 30000 && parseExcelSerial) {
     // Número serial de data do Excel
-    const parsed = XLSX.SSF.parse_date_code(raw);
+    const parsed = parseExcelSerial(raw);
     if (parsed) {
       const m = String(parsed.m).padStart(2, '0');
       const d = String(parsed.d).padStart(2, '0');
@@ -191,7 +192,8 @@ export function parseHistoryJson(rawText: string): ParsedHistoryResult {
   }
 }
 
-export function parseHistoryXlsx(buffer: ArrayBuffer): ParsedHistoryResult {
+export async function parseHistoryXlsx(buffer: ArrayBuffer): Promise<ParsedHistoryResult> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.read(buffer, { type: 'array' });
   const sheet = wb.Sheets[wb.SheetNames[0]];
   if (!sheet) {
@@ -225,7 +227,7 @@ export function parseHistoryXlsx(buffer: ArrayBuffer): ParsedHistoryResult {
     const exerciseName = String(row[iEx >= 0 ? iEx : 2] ?? '').trim();
     if (!exerciseName) continue;
 
-    const date = normalizeDateCell(row[iDate >= 0 ? iDate : 0]);
+    const date = normalizeDateCell(row[iDate >= 0 ? iDate : 0], XLSX.SSF.parse_date_code);
     const workoutName = String(row[iWorkout >= 0 ? iWorkout : 1] ?? 'Treino').trim() || 'Treino';
     const rawCardio = iCardio >= 0 ? Number(String(row[iCardio] ?? '').replace(',', '.')) : 0;
     const isCardio = rawCardio > 0;
@@ -399,7 +401,8 @@ export async function commitImportedHistory(parsed: ParsedHistoryResult): Promis
   return { sessionsImported, setsImported };
 }
 
-export function downloadHistoryTemplateXlsx(): void {
+export async function downloadHistoryTemplateXlsx(): Promise<void> {
+  const XLSX = await import('xlsx');
   const rows = [
     ['Data', 'Treino', 'Exercicio', 'Serie', 'Reps', 'Carga', 'Unidade', 'Extra_Kg', 'Tecnica', 'Cardio_Min'],
     ['2026-11-13', 'Push', 'Supino Inclinado com Halteres', 1, 8, 30, 'kg', 0, 'normal', ''],

@@ -1,8 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 import Fuse from 'fuse.js';
 import { db } from '../db/database';
+import { ensureCatalogSeeded } from '../db/seed';
 import type { CatalogExercise, ExerciseType, UserExercise, WeightUnit } from '../types/models';
 import { normalizeText, translateMuscle } from '../utils/text';
+
+let cachedCatalog: CatalogExercise[] | null = null;
+let cachedFuse: Fuse<CatalogExercise> | null = null;
+
+function buildCatalogFuse(items: CatalogExercise[]): Fuse<CatalogExercise> {
+  return new Fuse(items, {
+    keys: [
+      { name: 'normalizedNamePt', weight: 0.72 },
+      { name: 'namePt', weight: 0.18 },
+      { name: 'nameEn', weight: 0.1 },
+    ],
+    threshold: 0.38,
+    ignoreLocation: true,
+  });
+}
 
 export interface ExerciseSearchResult {
   key: string;
@@ -20,35 +36,40 @@ export interface ExerciseSearchResult {
 }
 
 export function useExerciseSearch(query: string, enabled: boolean): ExerciseSearchResult[] {
-  const [catalog, setCatalog] = useState<CatalogExercise[]>([]);
+  const [catalog, setCatalog] = useState<CatalogExercise[]>(() => cachedCatalog || []);
   const [userExs, setUserExs] = useState<UserExercise[]>([]);
 
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    Promise.all([db.catalogExercises.toArray(), db.userExercises.orderBy('updatedAt').reverse().toArray()]).then(
-      ([cat, uex]) => {
-        if (!active) return;
-        setCatalog(cat);
-        setUserExs(uex);
+
+    const loadSearchData = async () => {
+      const userPromise = db.userExercises.orderBy('updatedAt').reverse().toArray();
+      if (!cachedCatalog || cachedCatalog.length === 0) {
+        await ensureCatalogSeeded();
+        const cat = await db.catalogExercises.toArray();
+        if (cat.length > 0) {
+          cachedCatalog = cat;
+          cachedFuse = buildCatalogFuse(cat);
+        }
       }
-    );
+      const uex = await userPromise;
+      if (!active) return;
+      if (cachedCatalog) setCatalog(cachedCatalog);
+      setUserExs(uex);
+    };
+
+    void loadSearchData();
     return () => {
       active = false;
     };
   }, [enabled]);
 
   const fuseCatalog = useMemo(() => {
+    if (cachedFuse) return cachedFuse;
     if (catalog.length === 0) return null;
-    return new Fuse(catalog, {
-      keys: [
-        { name: 'normalizedNamePt', weight: 0.72 },
-        { name: 'namePt', weight: 0.18 },
-        { name: 'nameEn', weight: 0.1 },
-      ],
-      threshold: 0.38,
-      ignoreLocation: true,
-    });
+    cachedFuse = buildCatalogFuse(catalog);
+    return cachedFuse;
   }, [catalog]);
 
   return useMemo(() => {

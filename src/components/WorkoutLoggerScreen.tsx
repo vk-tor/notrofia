@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { StickyNote, SkipForward, X, Flame } from 'lucide-react';
 import {
   DocumentImportIcon,
@@ -14,15 +14,19 @@ import { StreakPopover } from './StreakPopover';
 import { useActiveWorkout, type RegisterSetOptions } from '../hooks/useActiveWorkout';
 import { useExerciseSearch } from '../hooks/useExerciseSearch';
 import { useTheme } from '../hooks/useTheme';
-import { PlanImporterModal } from './importer/PlanImporterModal';
-import { LogsDashboardModal } from './analytics/LogsDashboardModal';
-import { WorkoutComparisonSheet } from './WorkoutComparisonSheet';
-import {
-  computeSessionComparison,
-  type SessionComparisonReport,
-} from '../services/analyticsEngine';
+import type { SessionComparisonReport } from '../services/analyticsEngine';
 import type { ExerciseType, SetTechnique, WeightUnit } from '../types/models';
 import { formatHeaderDatePT } from '../utils/text';
+
+const PlanImporterModal = React.lazy(() =>
+  import('./importer/PlanImporterModal').then((m) => ({ default: m.PlanImporterModal }))
+);
+const LogsDashboardModal = React.lazy(() =>
+  import('./analytics/LogsDashboardModal').then((m) => ({ default: m.LogsDashboardModal }))
+);
+const WorkoutComparisonSheet = React.lazy(() =>
+  import('./WorkoutComparisonSheet').then((m) => ({ default: m.WorkoutComparisonSheet }))
+);
 
 const TECHNIQUE_OPTIONS: { id: SetTechnique; label: string; retains?: boolean }[] = [
   { id: 'normal', label: 'Normal' },
@@ -396,6 +400,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
       const completedSid = outcome.completedSessionId;
       if (comparisonTimerRef.current) clearTimeout(comparisonTimerRef.current);
       comparisonTimerRef.current = setTimeout(async () => {
+        const { computeSessionComparison } = await import('../services/analyticsEngine');
         const report = await computeSessionComparison(completedSid);
         if (report) setComparisonReport(report);
       }, 460);
@@ -453,6 +458,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
     }
 
     if (outcome.completedSessionId) {
+      const { computeSessionComparison } = await import('../services/analyticsEngine');
       const report = await computeSessionComparison(outcome.completedSessionId);
       if (report) setComparisonReport(report);
     }
@@ -1387,36 +1393,48 @@ export const WorkoutLoggerScreen: React.FC = () => {
       )}
 
       {/* Quadro Comparativo ao Concluir Última Série do Treino */}
-      <WorkoutComparisonSheet
-        report={comparisonReport}
-        onClose={() => setComparisonReport(null)}
-        onOpenProgress={() => {
-          setComparisonReport(null);
-          setDashboardInitialTab('progress');
-          setIsDashboardOpen(true);
-        }}
-      />
+      {comparisonReport && (
+        <Suspense fallback={null}>
+          <WorkoutComparisonSheet
+            report={comparisonReport}
+            onClose={() => setComparisonReport(null)}
+            onOpenProgress={() => {
+              setComparisonReport(null);
+              setDashboardInitialTab('progress');
+              setIsDashboardOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Modal Importador de Planilha & Histórico (DSL / XLSX / JSON / Prompt IA) */}
-      <PlanImporterModal
-        isOpen={isImporterOpen}
-        initialTab={importerInitialTab}
-        onClose={() => setIsImporterOpen(false)}
-        onImported={workout.reloadFromDatabase}
-      />
+      {isImporterOpen && (
+        <Suspense fallback={null}>
+          <PlanImporterModal
+            isOpen={isImporterOpen}
+            initialTab={importerInitialTab}
+            onClose={() => setIsImporterOpen(false)}
+            onImported={workout.reloadFromDatabase}
+          />
+        </Suspense>
+      )}
 
       {/* Dashboard Completo: Relatórios + Histórico + Ajustes/Editor de Rotina */}
-      <LogsDashboardModal
-        isOpen={isDashboardOpen}
-        initialTab={dashboardInitialTab}
-        onClose={() => setIsDashboardOpen(false)}
-        onDataMutated={workout.reloadFromDatabase}
-        onOpenImporter={(tab) => {
-          setIsDashboardOpen(false);
-          setImporterInitialTab(tab);
-          setIsImporterOpen(true);
-        }}
-      />
+      {isDashboardOpen && (
+        <Suspense fallback={null}>
+          <LogsDashboardModal
+            isOpen={isDashboardOpen}
+            initialTab={dashboardInitialTab}
+            onClose={() => setIsDashboardOpen(false)}
+            onDataMutated={workout.reloadFromDatabase}
+            onOpenImporter={(tab) => {
+              setIsDashboardOpen(false);
+              setImporterInitialTab(tab);
+              setIsImporterOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
     </>
   );
 };

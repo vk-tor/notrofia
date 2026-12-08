@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { db } from '../db/database';
 import type {
   ExerciseType,
@@ -193,7 +192,8 @@ function inferExerciseDefaults(name: string): { type: ExerciseType; unit: Weight
  * Suporta planilhas tabulares (colunas Treino, Dia, Exercicio, Series, Unidade, Cardio)
  * e também múltiplas abas onde cada aba é um treino!
  */
-export function parseRoutineXlsx(buffer: ArrayBuffer): ParsedPlanResult {
+export async function parseRoutineXlsx(buffer: ArrayBuffer): Promise<ParsedPlanResult> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.read(buffer, { type: 'array' });
   const workoutsMap = new Map<string, ParsedWorkoutDraft>();
   const warnings: string[] = [];
@@ -544,7 +544,8 @@ export function parseWorkoutDSL(rawInput: string): ParsedPlanResult {
 /**
  * Baixa um arquivo modelo Excel (.xlsx) pronto para o usuário preencher sua rotina.
  */
-export function downloadRoutineTemplateXlsx(): void {
+export async function downloadRoutineTemplateXlsx(): Promise<void> {
+  const XLSX = await import('xlsx');
   const rows = [
     ['Treino', 'Dia', 'Exercicio', 'Series', 'Unidade', 'Cardio_Min'],
     ['Push', 'Segunda, Quinta', 'Supino Inclinado com Halteres', 3, 'kg', ''],

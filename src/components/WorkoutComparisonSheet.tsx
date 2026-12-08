@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { X, ArrowUpRight, ArrowDownRight, Minus, Share2, Flame } from 'lucide-react';
 import type { SessionComparisonReport } from '../services/analyticsEngine';
-import { WorkoutShareModal } from './WorkoutShareModal';
+
+const WorkoutShareModal = React.lazy(() =>
+  import('./WorkoutShareModal').then((m) => ({ default: m.WorkoutShareModal }))
+);
 
 interface WorkoutComparisonSheetProps {
   report: SessionComparisonReport | null;
@@ -249,10 +252,11 @@ export const WorkoutComparisonSheet: React.FC<WorkoutComparisonSheetProps> = ({
         </div>
       </div>
 
-      <WorkoutShareModal
-        report={isShareOpen ? report : null}
-        onClose={() => setIsShareOpen(false)}
-      />
+      {isShareOpen && (
+        <Suspense fallback={null}>
+          <WorkoutShareModal report={report} onClose={() => setIsShareOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 };

@@ -14,11 +14,11 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
   useEffect(() => {
     const exitTimer = setTimeout(() => {
       setExiting(true);
-    }, 2050);
+    }, 1550);
 
     const doneTimer = setTimeout(() => {
       onComplete();
-    }, 2420);
+    }, 1900);
 
     return () => {
       clearTimeout(exitTimer);
@@ -28,7 +28,8 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
 
   return (
     <div
-      className={`absolute inset-0 z-50 flex flex-col items-center justify-center bg-[var(--nf-canvas)] select-none transition-all duration-350 ease-out ${
+      onClick={() => onComplete()}
+      className={`absolute inset-0 z-50 flex flex-col items-center justify-center bg-[var(--nf-canvas)] select-none transition-all duration-350 ease-out cursor-pointer ${
         exiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >

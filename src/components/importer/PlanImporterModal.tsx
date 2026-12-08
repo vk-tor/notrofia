@@ -189,10 +189,10 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
 
     if (isExcel) {
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           if (reader.result instanceof ArrayBuffer) {
-            const res = parseRoutineXlsx(reader.result);
+            const res = await parseRoutineXlsx(reader.result);
             if (res.workouts.length === 0) {
               setRoutineError(
                 res.warnings[0] || 'Não foi possível ler treinos nesta planilha .xlsx.'
@@ -240,10 +240,10 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
 
     if (isExcel) {
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           if (reader.result instanceof ArrayBuffer) {
-            const res = parseHistoryXlsx(reader.result);
+            const res = await parseHistoryXlsx(reader.result);
             if (res.entries.length === 0) {
               setHistoryError(res.warnings[0] || 'Nenhuma série encontrada no .xlsx.');
               setXlsxHistoryResult(null);
@@ -434,7 +434,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 <span className="text-[var(--nf-subtle)]">Modelos:</span>
                 <button
                   type="button"
-                  onClick={downloadRoutineTemplateXlsx}
+                  onClick={() => void downloadRoutineTemplateXlsx()}
                   className="inline-flex items-center gap-1 hover:text-[var(--nf-ink)] transition-colors cursor-pointer"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-[#16A34A]" />
@@ -632,7 +632,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 <span className="text-[var(--nf-subtle)]">Modelos:</span>
                 <button
                   type="button"
-                  onClick={downloadHistoryTemplateXlsx}
+                  onClick={() => void downloadHistoryTemplateXlsx()}
                   className="inline-flex items-center gap-1 hover:text-[var(--nf-ink)] transition-colors cursor-pointer"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-[#16A34A]" />

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { Flame, X } from 'lucide-react';
 import { db } from '../../db/database';
 import { useTheme } from '../../hooks/useTheme';
@@ -11,8 +11,11 @@ import {
 import { getLazyLinkSuggestions, type LazyLinkSuggestion } from '../../services/fuzzyLinker';
 import type { ScheduleMode, UserExercise, WorkoutTemplate } from '../../types/models';
 import { NotrofiaEmblemIcon } from '../NotrofiaIcons';
-import { WorkoutShareModal } from '../WorkoutShareModal';
 import { CardioBarChart } from './CardioBarChart';
+
+const WorkoutShareModal = React.lazy(() =>
+  import('../WorkoutShareModal').then((m) => ({ default: m.WorkoutShareModal }))
+);
 import { LazyLinkerBanner } from './LazyLinkerBanner';
 import { MonthlyConsistencyCalendar } from './MonthlyConsistencyCalendar';
 import { ProgressionChart } from './ProgressionChart';
@@ -239,7 +242,11 @@ export const LogsDashboardModal: React.FC<LogsDashboardModalProps> = ({
         </div>
       </div>
 
-      <WorkoutShareModal report={shareReport} onClose={() => setShareReport(null)} />
+      {shareReport && (
+        <Suspense fallback={null}>
+          <WorkoutShareModal report={shareReport} onClose={() => setShareReport(null)} />
+        </Suspense>
+      )}
     </>
   );
 };
