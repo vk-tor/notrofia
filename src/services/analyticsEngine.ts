@@ -1,4 +1,5 @@
 import { db } from '../db/database';
+import { computeStreakSummary, isSessionCardioOnly } from './streakEngine';
 import type {
   ScheduleMode,
   SetLog,
@@ -69,12 +70,30 @@ export interface CardioDayPoint {
   minutes: number;
 }
 
+export interface MonthlySessionEntry {
+  sessionId: string;
+  date: string;
+  workoutName: string;
+  status: 'full' | 'partial' | 'cardio' | 'free';
+  setsCount: number;
+  totalVolumeKg: number;
+  totalCardioMin: number;
+  skippedCount: number;
+}
+
 export interface AnalyticsSnapshot {
   totalSessions: number;
   totalSets: number;
   currentStreakDays: number;
+  bestStreakDays: number;
   sessionsLast30Days: number;
+  sessionsThisMonth: number;
+  volumeThisMonthKg: number;
   heatmapWeeks: HeatmapCell[][];
+  sessionsByDate: Record<string, MonthlySessionEntry>;
+  scheduledWeekdays: number[];
+  scheduleMode: ScheduleMode;
+  firstSessionDate: string;
   skippedStats: SkippedStat[];
   workoutNames: string[];
   workoutOverlays: Record<string, WorkoutOverlayData>;
@@ -88,16 +107,20 @@ export interface SessionComparisonExerciseRow {
   userExerciseId: string;
   exerciseName: string;
   type: 'strength' | 'cardio';
+  setsCount: number;
+  previousSetsCount?: number;
   currentDisplay: string;
   previousDisplay?: string;
   deltaPct?: number;
-  trend: 'up' | 'down' | 'same' | 'new';
+  trend: 'up' | 'down' | 'same' | 'new' | 'cardio';
 }
 
 export interface SessionComparisonReport {
   workoutName: string;
   currentDateLabel: string;
   previousDateLabel?: string;
+  isCardioOnly?: boolean;
+  totalCardioMin: number;
   currentSets: number;
   previousSets?: number;
   currentVolumeKg: number;
@@ -158,11 +181,18 @@ export async function computeSessionComparison(
     ? await db.setLogs.where('sessionId').equals(previousSession.id).sortBy('createdAt')
     : [];
 
-  // Agrupa melhor série de cada exercício (1RM Epley ou duração cardio)
+  // Agrupa melhor série e contagem de séries de cada exercício
   const summarizeLogs = (list: SetLog[]) => {
     const map = new Map<
       string,
-      { name: string; type: 'strength' | 'cardio'; score: number; display: string }
+      {
+        name: string;
+        type: 'strength' | 'cardio';
+        score: number;
+        display: string;
+        setsCount: number;
+        totalDurationMin: number;
+      }
     >();
     const order: string[] = [];
 
@@ -172,12 +202,20 @@ export async function computeSessionComparison(
 
       if (l.type === 'cardio') {
         const prev = map.get(l.userExerciseId);
-        const totalMin = (prev?.score || 0) + (l.durationMin || 0);
+        const totalMin = (prev?.totalDurationMin || 0) + (l.durationMin || 0);
+        const detailParts = [`${totalMin} min`];
+        if (l.distanceKm) {
+          detailParts.push(`${String(l.distanceKm).replace('.', ',')} km`);
+        } else if (l.intensity) {
+          detailParts.push(l.intensity);
+        }
         map.set(l.userExerciseId, {
           name: uEx?.customName || l.exerciseNameSnapshot,
           type: 'cardio',
           score: totalMin,
-          display: `${totalMin} min`,
+          totalDurationMin: totalMin,
+          display: detailParts.join(' · '),
+          setsCount: (prev?.setsCount || 0) + 1,
         });
       } else if (!l.isSubSet) {
         const effKg = computeEffectiveWeightKg(
@@ -188,13 +226,18 @@ export async function computeSessionComparison(
         );
         const e1rm = l.estimated1RM || computeEpley1RM(effKg, l.reps || 0);
         const existing = map.get(l.userExerciseId);
+        const nextCount = (existing?.setsCount || 0) + 1;
         if (!existing || e1rm >= existing.score) {
           map.set(l.userExerciseId, {
             name: uEx?.customName || l.exerciseNameSnapshot,
             type: 'strength',
             score: e1rm,
+            totalDurationMin: 0,
             display: formatBestSetDisplay(l),
+            setsCount: nextCount,
           });
+        } else {
+          existing.setsCount = nextCount;
         }
       }
     }
@@ -211,21 +254,37 @@ export async function computeSessionComparison(
     const cur = curSummary.map.get(exId)!;
     const prev = prevSummary.map.get(exId);
 
+    // Cardio nunca exibe percentual de progressão de carga!
+    if (cur.type === 'cardio') {
+      rows.push({
+        userExerciseId: exId,
+        exerciseName: cur.name,
+        type: 'cardio',
+        setsCount: cur.setsCount,
+        currentDisplay: cur.display,
+        trend: 'cardio',
+      });
+      continue;
+    }
+
     if (!prev || prev.score <= 0) {
       rows.push({
         userExerciseId: exId,
         exerciseName: cur.name,
         type: cur.type,
+        setsCount: cur.setsCount,
         currentDisplay: cur.display,
         trend: 'new',
       });
     } else {
       const pct = +(((cur.score - prev.score) / prev.score) * 100).toFixed(1);
-      if (cur.type === 'strength') deltas.push(pct);
+      deltas.push(pct);
       rows.push({
         userExerciseId: exId,
         exerciseName: cur.name,
         type: cur.type,
+        setsCount: cur.setsCount,
+        previousSetsCount: prev.setsCount,
         currentDisplay: cur.display,
         previousDisplay: prev.display,
         deltaPct: pct,
@@ -234,29 +293,41 @@ export async function computeSessionComparison(
     }
   }
 
+  const totalCardioMin = currentLogs.reduce(
+    (acc, l) => acc + (l.type === 'cardio' ? l.durationMin || 0 : 0),
+    0
+  );
+  const isCardioOnly =
+    Boolean(currentSession.isCardioOnly) ||
+    (rows.length > 0 && rows.every((r) => r.type === 'cardio'));
+
   const currentVol = Math.round(
     currentLogs.reduce((acc, l) => acc + (l.volumeKg || 0), 0)
   );
-  const previousVol = previousSession
-    ? Math.round(prevLogs.reduce((acc, l) => acc + (l.volumeKg || 0), 0))
-    : undefined;
+  const previousVol =
+    !isCardioOnly && previousSession
+      ? Math.round(prevLogs.reduce((acc, l) => acc + (l.volumeKg || 0), 0))
+      : undefined;
 
   const volumeDeltaPct =
-    previousVol && previousVol > 0
+    !isCardioOnly && previousVol && previousVol > 0
       ? +(((currentVol - previousVol) / previousVol) * 100).toFixed(1)
       : undefined;
 
   const avgProgressionPct =
-    deltas.length > 0
+    !isCardioOnly && deltas.length > 0
       ? +(deltas.reduce((a, b) => a + b, 0) / deltas.length).toFixed(1)
       : undefined;
 
   return {
-    workoutName: currentSession.workoutName || 'Treino',
+    workoutName: currentSession.workoutName || (isCardioOnly ? 'Só Cardio' : 'Treino'),
     currentDateLabel: formatShortDatePT(currentSession.date),
-    previousDateLabel: previousSession ? formatShortDatePT(previousSession.date) : undefined,
+    previousDateLabel:
+      !isCardioOnly && previousSession ? formatShortDatePT(previousSession.date) : undefined,
+    isCardioOnly,
+    totalCardioMin,
     currentSets: currentLogs.length,
-    previousSets: previousSession ? prevLogs.length : undefined,
+    previousSets: !isCardioOnly && previousSession ? prevLogs.length : undefined,
     currentVolumeKg: currentVol,
     previousVolumeKg: previousVol,
     volumeDeltaPct,
@@ -266,12 +337,13 @@ export async function computeSessionComparison(
 }
 
 export async function computeAnalyticsSnapshot(): Promise<AnalyticsSnapshot> {
-  const [sessions, logs, templates, userExercises, settings] = await Promise.all([
+  const [sessions, logs, templates, userExercises, settings, streakSummary] = await Promise.all([
     db.workoutSessions.orderBy('date').toArray(),
     db.setLogs.orderBy('createdAt').toArray(),
     db.workoutTemplates.orderBy('cycleOrder').toArray(),
     db.userExercises.toArray(),
     db.userSettings.get('default'),
+    computeStreakSummary(),
   ]);
 
   const scheduleMode: ScheduleMode = settings?.scheduleMode || 'auto-weekly';
@@ -287,12 +359,49 @@ export async function computeAnalyticsSnapshot(): Promise<AnalyticsSnapshot> {
 
   const validSessions = sessions.filter((s) => (logsBySession.get(s.id)?.length || 0) > 0);
   const sessionByDate = new Map<string, WorkoutSession>();
+  const sessionsByDate: Record<string, MonthlySessionEntry> = {};
+
   for (const s of validSessions) {
+    const sLogs = logsBySession.get(s.id) || [];
+    const cardioOnly = isSessionCardioOnly(s, sLogs);
+    const doneIds = new Set(sLogs.map((l) => l.userExerciseId));
+    const planned = s.plannedExerciseIds || [];
+    const skipped =
+      s.status === 'in_progress'
+        ? planned.filter((id) => !doneIds.has(id))
+        : s.skippedExerciseIds || [];
+
     sessionByDate.set(s.date, s);
+    sessionsByDate[s.date] = {
+      sessionId: s.id,
+      date: s.date,
+      workoutName: s.workoutName || (cardioOnly ? 'Só Cardio' : 'Treino Livre'),
+      status: cardioOnly
+        ? 'cardio'
+        : planned.length === 0
+        ? 'free'
+        : skipped.length > 0
+        ? 'partial'
+        : 'full',
+      setsCount: sLogs.length,
+      totalVolumeKg: Math.round(s.totalVolumeKg || 0),
+      totalCardioMin: s.totalCardioMin || 0,
+      skippedCount: skipped.length,
+    };
   }
 
-  // 1. HEATMAP DE CONSISTÊNCIA (12 semanas)
   const today = new Date();
+  const currentMonthPrefix = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(
+    2,
+    '0'
+  )}`;
+  const thisMonthSessions = validSessions.filter((s) => s.date.startsWith(currentMonthPrefix));
+  const sessionsThisMonth = thisMonthSessions.length;
+  const volumeThisMonthKg = Math.round(
+    thisMonthSessions.reduce((acc, s) => acc + (s.totalVolumeKg || 0), 0)
+  );
+
+  // 1. HEATMAP DE CONSISTÊNCIA (12 semanas)
   const todayISO = formatLocalDateISO(today);
   const scheduledWeekdays = new Set<number>();
   for (const tpl of templates) {
@@ -360,19 +469,6 @@ export async function computeAnalyticsSnapshot(): Promise<AnalyticsSnapshot> {
   thirtyDaysAgo.setDate(today.getDate() - 30);
   const thirtyISO = formatLocalDateISO(thirtyDaysAgo);
   const sessionsLast30Days = validSessions.filter((s) => s.date >= thirtyISO).length;
-
-  let currentStreakDays = 0;
-  const flatPast = heatmapWeeks
-    .flat()
-    .filter((c) => c.date <= todayISO)
-    .reverse();
-  for (const cell of flatPast) {
-    if (cell.status === 'full' || cell.status === 'partial') {
-      currentStreakDays++;
-    } else if (cell.status === 'missed') {
-      break;
-    }
-  }
 
   // 2. DETECTOR DE EXERCÍCIOS PULADOS
   const plannedCounter = new Map<
@@ -607,9 +703,16 @@ export async function computeAnalyticsSnapshot(): Promise<AnalyticsSnapshot> {
   return {
     totalSessions: validSessions.length,
     totalSets: logs.length,
-    currentStreakDays,
+    currentStreakDays: streakSummary.currentStreak,
+    bestStreakDays: streakSummary.bestStreak,
     sessionsLast30Days,
+    sessionsThisMonth,
+    volumeThisMonthKg,
     heatmapWeeks,
+    sessionsByDate,
+    scheduledWeekdays: Array.from(scheduledWeekdays).sort((a, b) => a - b),
+    scheduleMode,
+    firstSessionDate,
     skippedStats,
     workoutNames,
     workoutOverlays,

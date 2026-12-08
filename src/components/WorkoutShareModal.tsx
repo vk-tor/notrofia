@@ -5,16 +5,26 @@ import {
   exportCanvasAsPngFile,
   renderShareCardToCanvas,
   triggerPngDownload,
+  type ShareCardLayout,
   type ShareCardTheme,
 } from '../services/shareCardRenderer';
+import { useTheme } from '../hooks/useTheme';
 
 interface WorkoutShareModalProps {
   report: SessionComparisonReport | null;
   onClose: () => void;
 }
 
+const LAYOUT_OPTIONS: { id: ShareCardLayout; label: string }[] = [
+  { id: 'editorial', label: 'Editorial' },
+  { id: 'poster', label: 'Pôster' },
+  { id: 'ficha', label: 'Ficha' },
+];
+
 export const WorkoutShareModal: React.FC<WorkoutShareModalProps> = ({ report, onClose }) => {
-  const [theme, setTheme] = useState<ShareCardTheme>('dark');
+  const { resolvedTheme } = useTheme();
+  const [theme, setTheme] = useState<ShareCardTheme>(resolvedTheme);
+  const [layout, setLayout] = useState<ShareCardLayout>('editorial');
   const [bgImage, setBgImage] = useState<HTMLImageElement | null>(null);
   const [bgPreviewName, setBgPreviewName] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -23,6 +33,13 @@ export const WorkoutShareModal: React.FC<WorkoutShareModalProps> = ({ report, on
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const objectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (report) {
+      setTheme(resolvedTheme);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report]);
 
   useEffect(() => {
     return () => {
@@ -38,9 +55,10 @@ export const WorkoutShareModal: React.FC<WorkoutShareModalProps> = ({ report, on
     void renderShareCardToCanvas(canvasRef.current, {
       report,
       theme,
+      layout,
       backgroundImage: bgImage,
     });
-  }, [report, theme, bgImage]);
+  }, [report, theme, layout, bgImage]);
 
   if (!report) return null;
 
@@ -112,43 +130,41 @@ export const WorkoutShareModal: React.FC<WorkoutShareModalProps> = ({ report, on
           flash('Compartilhado');
           return;
         } catch (err) {
-          // Usuário cancelou a folha nativa — não força download
           if (err instanceof DOMException && err.name === 'AbortError') return;
         }
       }
 
-      // Fallback limpo em desktop/browsers sem Web Share de arquivos
       triggerPngDownload(blob, filename);
-      flash('PNG pronto para Stories');
+      flash('Imagem pronta');
     } finally {
       setIsExporting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#161F30]/45 backdrop-blur-[3px]">
-      <div className="anim-popover w-full sm:max-w-[410px] h-[94dvh] sm:h-[750px] sm:rounded-[38px] rounded-t-[32px] bg-[#FAF9F5] text-[#161B26] shadow-2xl flex flex-col overflow-hidden ring-1 ring-black/[0.06]">
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[var(--nf-overlay)] backdrop-blur-[3px]">
+      <div className="anim-popover w-full sm:max-w-[410px] h-[94dvh] sm:h-[750px] sm:rounded-[38px] rounded-t-[32px] bg-[var(--nf-canvas)] text-[var(--nf-ink-strong)] shadow-2xl flex flex-col overflow-hidden ring-1 ring-[var(--nf-ring)]">
         {/* Header Editorial */}
-        <div className="grid grid-cols-[40px_1fr_40px] items-center px-6 pt-5 pb-3 border-b border-[#161F30]/[0.08]">
+        <div className="grid grid-cols-[40px_1fr_40px] items-center px-6 pt-5 pb-3 border-b border-[var(--nf-hairline)]">
           <div />
           <div className="justify-self-center text-center">
-            <h2 className="font-display text-[15.5px] font-bold tracking-[-0.02em] text-[#161F30]">
-              Stories &amp; GymRats
+            <h2 className="font-display text-[15.5px] font-bold tracking-[-0.02em] text-[var(--nf-ink)]">
+              Compartilhar treino
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar compartilhamento"
-            className="justify-self-end w-9 h-9 rounded-full flex items-center justify-center text-[#161F30]/60 hover:text-[#161F30] hover:bg-black/[0.04] active:scale-95 transition-all cursor-pointer"
+            className="justify-self-end w-9 h-9 rounded-full flex items-center justify-center text-[var(--nf-muted)] hover:text-[var(--nf-ink)] hover:bg-[var(--nf-ink)]/[0.05] active:scale-95 transition-all cursor-pointer"
           >
             <X className="w-4 h-4 stroke-[2.4]" />
           </button>
         </div>
 
         {/* Prévia ao vivo 9:16 do card real em 1080×1920 */}
-        <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-6 py-4 overflow-hidden">
-          <div className="relative h-full max-h-[440px] aspect-[9/16] rounded-[22px] overflow-hidden shadow-[0_18px_40px_-10px_rgba(22,31,48,0.28)] ring-1 ring-black/[0.08] bg-[#111622]">
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-6 py-3.5 overflow-hidden">
+          <div className="relative h-full max-h-[405px] aspect-[9/16] rounded-[22px] overflow-hidden shadow-[0_18px_40px_-10px_rgba(10,14,23,0.34)] ring-1 ring-[var(--nf-ring)] bg-[#111622]">
             <canvas
               ref={canvasRef}
               aria-label={`Prévia do card ${report.workoutName}`}
@@ -157,17 +173,37 @@ export const WorkoutShareModal: React.FC<WorkoutShareModalProps> = ({ report, on
           </div>
         </div>
 
+        {/* Seletor de Estilo de Design (Editorial | Pôster | Ficha) */}
+        <div className="px-6 pt-2.5 pb-1 flex items-center justify-center gap-5 border-t border-[var(--nf-hairline)]">
+          {LAYOUT_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setLayout(opt.id)}
+              className={`relative py-1.5 font-display text-[12.5px] font-bold transition-colors cursor-pointer ${
+                layout === opt.id
+                  ? 'text-[var(--nf-ink)]'
+                  : 'text-[var(--nf-subtle)] hover:text-[var(--nf-ink)]/75'
+              }`}
+            >
+              {opt.label}
+              {layout === opt.id && (
+                <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#F24E1E]" />
+              )}
+            </button>
+          ))}
+        </div>
+
         {/* Controles Minimalistas (Tema Claro/Escuro + Foto de Fundo) */}
-        <div className="px-6 py-3.5 border-t border-[#161F30]/[0.08] flex items-center justify-between gap-3">
-          {/* Seletor de Tema */}
+        <div className="px-6 py-3 flex items-center justify-between gap-3">
           <div className="inline-flex items-center gap-4 text-[13px] font-bold">
             <button
               type="button"
               onClick={() => setTheme('light')}
               className={`inline-flex items-center gap-1.5 pb-0.5 border-b-2 transition-colors cursor-pointer ${
                 theme === 'light'
-                  ? 'border-[#F24E1E] text-[#161F30]'
-                  : 'border-transparent text-[#8A8E96] hover:text-[#161F30]'
+                  ? 'border-[#F24E1E] text-[var(--nf-ink)]'
+                  : 'border-transparent text-[var(--nf-subtle)] hover:text-[var(--nf-ink)]'
               }`}
             >
               <Sun className="w-3.5 h-3.5" />
@@ -178,8 +214,8 @@ export const WorkoutShareModal: React.FC<WorkoutShareModalProps> = ({ report, on
               onClick={() => setTheme('dark')}
               className={`inline-flex items-center gap-1.5 pb-0.5 border-b-2 transition-colors cursor-pointer ${
                 theme === 'dark'
-                  ? 'border-[#F24E1E] text-[#161F30]'
-                  : 'border-transparent text-[#8A8E96] hover:text-[#161F30]'
+                  ? 'border-[#F24E1E] text-[var(--nf-ink)]'
+                  : 'border-transparent text-[var(--nf-subtle)] hover:text-[var(--nf-ink)]'
               }`}
             >
               <Moon className="w-3.5 h-3.5" />
@@ -187,15 +223,14 @@ export const WorkoutShareModal: React.FC<WorkoutShareModalProps> = ({ report, on
             </button>
           </div>
 
-          {/* Anexar / Remover Foto de Fundo */}
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => photoInputRef.current?.click()}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold active:scale-95 transition-all cursor-pointer ${
                 bgImage
-                  ? 'bg-[#161F30] text-white'
-                  : 'bg-[#ECEAE4] text-[#161F30] hover:bg-[#E2DFD7]'
+                  ? 'bg-[var(--nf-ink)] text-[var(--nf-canvas)]'
+                  : 'bg-[var(--nf-pill)] text-[var(--nf-ink)] hover:bg-[var(--nf-pill-hover)]'
               }`}
               title={bgPreviewName || 'Anexar foto de fundo'}
             >
@@ -209,7 +244,7 @@ export const WorkoutShareModal: React.FC<WorkoutShareModalProps> = ({ report, on
                 onClick={handleRemovePhoto}
                 aria-label="Remover foto de fundo"
                 title="Voltar para cor sólida"
-                className="w-8 h-8 rounded-full bg-[#ECEAE4] text-[#161F30]/75 hover:text-red-600 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[var(--nf-pill)] text-[var(--nf-muted)] hover:text-red-500 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -226,12 +261,12 @@ export const WorkoutShareModal: React.FC<WorkoutShareModalProps> = ({ report, on
         </div>
 
         {/* Rodapé de Ações: Baixar PNG + Compartilhar */}
-        <div className="px-6 pb-5 pt-2 flex items-center gap-2.5">
+        <div className="px-6 pb-5 pt-1 flex items-center gap-2.5">
           <button
             type="button"
             disabled={isExporting}
             onClick={() => void handleDownload()}
-            className="px-4 py-3.5 rounded-[14px] bg-[#ECEAE4] text-[#161F30] font-display font-semibold text-[13px] hover:bg-[#E2DFD7] active:scale-95 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-4 py-3.5 rounded-[14px] bg-[var(--nf-pill)] text-[var(--nf-ink)] font-display font-semibold text-[13px] hover:bg-[var(--nf-pill-hover)] active:scale-95 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Download className="w-4 h-4 stroke-[2.2]" />
             <span>Baixar</span>

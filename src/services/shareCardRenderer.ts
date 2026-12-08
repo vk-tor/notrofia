@@ -1,15 +1,28 @@
-import type { SessionComparisonReport } from './analyticsEngine';
+import type { SessionComparisonExerciseRow, SessionComparisonReport } from './analyticsEngine';
 
 export type ShareCardTheme = 'light' | 'dark';
+export type ShareCardLayout = 'editorial' | 'poster' | 'ficha';
 
 export interface ShareCardOptions {
   report: SessionComparisonReport;
   theme: ShareCardTheme;
+  layout?: ShareCardLayout;
   backgroundImage?: HTMLImageElement | null;
 }
 
 export const SHARE_CARD_WIDTH = 1080;
 export const SHARE_CARD_HEIGHT = 1920;
+
+interface ThemePalette {
+  bg: string;
+  ink: string;
+  muted: string;
+  subtle: string;
+  hairline: string;
+  coral: string;
+  green: string;
+  sheetFill: string;
+}
 
 function formatDelta(val?: number): string {
   if (val === undefined) return '—';
@@ -45,8 +58,7 @@ function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: num
 }
 
 /**
- * Desenha a logo oficial do Notrofia (versão composta da animação) diretamente no Canvas 2D
- * com nitidez vetorial absoluta em qualquer tema (claro ou escuro).
+ * Logo oficial do Notrofia desenhada vetorialmente no Canvas 2D.
  */
 function drawNotrofiaLogoOnCanvas(
   ctx: CanvasRenderingContext2D,
@@ -65,7 +77,6 @@ function drawNotrofiaLogoOnCanvas(
   ctx.scale(scale, scale);
   ctx.translate(-10, -8);
 
-  // 1. Barra olímpica diagonal (-34°) + 4 anilhas
   ctx.save();
   ctx.translate(80, 84);
   ctx.rotate((-34 * Math.PI) / 180);
@@ -82,7 +93,6 @@ function drawNotrofiaLogoOnCanvas(
   ctx.fill();
   ctx.restore();
 
-  // 2. Bloco de notas (-4°) + 3 argolas + monograma "N" coral
   ctx.save();
   ctx.translate(80, 84);
   ctx.rotate((-4 * Math.PI) / 180);
@@ -123,52 +133,16 @@ function drawNotrofiaLogoOnCanvas(
   ctx.restore();
 }
 
-export async function renderShareCardToCanvas(
-  canvas: HTMLCanvasElement,
-  options: ShareCardOptions
-): Promise<void> {
-  if (typeof document !== 'undefined' && 'fonts' in document) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // prossegue com fallback do sistema se necessário
-    }
-  }
-
-  const { report, theme, backgroundImage } = options;
-  const W = SHARE_CARD_WIDTH;
-  const H = SHARE_CARD_HEIGHT;
-  const PAD = 88;
-  const contentW = W - PAD * 2;
+function drawBackgroundLayer(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  theme: ShareCardTheme,
+  palette: ThemePalette,
+  backgroundImage?: HTMLImageElement | null,
+  strongBottomScrim = false
+) {
   const isDark = theme === 'dark';
-
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  // Paleta editorial por tema
-  const palette = isDark
-    ? {
-        bg: '#111622',
-        ink: '#FAF9F5',
-        muted: 'rgba(250, 249, 245, 0.62)',
-        subtle: 'rgba(250, 249, 245, 0.36)',
-        hairline: 'rgba(250, 249, 245, 0.14)',
-        coral: '#FF6030',
-        green: '#22C55E',
-      }
-    : {
-        bg: '#FAF9F5',
-        ink: '#161F30',
-        muted: 'rgba(22, 31, 48, 0.58)',
-        subtle: 'rgba(22, 31, 48, 0.36)',
-        hairline: 'rgba(22, 31, 48, 0.11)',
-        coral: '#F24E1E',
-        green: '#16A34A',
-      };
-
-  // 1. FUNDO (Foto com object-cover + scrim cinematográfico OU cor sólida editorial)
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, W, H);
 
@@ -192,33 +166,54 @@ export async function renderShareCardToCanvas(
 
     ctx.drawImage(backgroundImage, dx, dy, drawW, drawH);
 
-    // Scrim direcional que preserva a foto no terço superior e garante leitura nítida nos dados
     const scrim = ctx.createLinearGradient(0, 0, 0, H);
-    if (isDark) {
+    if (strongBottomScrim) {
+      // Para o layout Pôster: foto ~70% cristalina em cima, scrim focado no terço inferior
+      if (isDark) {
+        scrim.addColorStop(0, 'rgba(13, 18, 29, 0.45)');
+        scrim.addColorStop(0.18, 'rgba(13, 18, 29, 0.05)');
+        scrim.addColorStop(0.58, 'rgba(13, 18, 29, 0.14)');
+        scrim.addColorStop(0.76, 'rgba(13, 18, 29, 0.84)');
+        scrim.addColorStop(1, 'rgba(11, 15, 24, 0.96)');
+      } else {
+        scrim.addColorStop(0, 'rgba(250, 249, 245, 0.55)');
+        scrim.addColorStop(0.18, 'rgba(250, 249, 245, 0.05)');
+        scrim.addColorStop(0.58, 'rgba(250, 249, 245, 0.18)');
+        scrim.addColorStop(0.76, 'rgba(250, 249, 245, 0.88)');
+        scrim.addColorStop(1, 'rgba(250, 249, 245, 0.98)');
+      }
+    } else if (isDark) {
       scrim.addColorStop(0, 'rgba(13, 18, 29, 0.68)');
       scrim.addColorStop(0.24, 'rgba(13, 18, 29, 0.20)');
-      scrim.addColorStop(0.46, 'rgba(13, 18, 29, 0.56)');
-      scrim.addColorStop(0.66, 'rgba(13, 18, 29, 0.86)');
+      scrim.addColorStop(0.46, 'rgba(13, 18, 29, 0.58)');
+      scrim.addColorStop(0.66, 'rgba(13, 18, 29, 0.88)');
       scrim.addColorStop(1, 'rgba(11, 15, 24, 0.96)');
     } else {
       scrim.addColorStop(0, 'rgba(250, 249, 245, 0.78)');
       scrim.addColorStop(0.24, 'rgba(250, 249, 245, 0.24)');
       scrim.addColorStop(0.46, 'rgba(250, 249, 245, 0.68)');
-      scrim.addColorStop(0.66, 'rgba(250, 249, 245, 0.90)');
-      scrim.addColorStop(1, 'rgba(250, 249, 245, 0.97)');
+      scrim.addColorStop(0.66, 'rgba(250, 249, 245, 0.91)');
+      scrim.addColorStop(1, 'rgba(250, 249, 245, 0.98)');
     }
     ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, W, H);
   } else {
-    // Halo atmosférico coral ultra-discreto em cor sólida
     const glow = ctx.createRadialGradient(W * 0.88, H * 0.12, 40, W * 0.88, H * 0.12, 720);
     glow.addColorStop(0, isDark ? 'rgba(242, 78, 30, 0.16)' : 'rgba(242, 78, 30, 0.08)');
     glow.addColorStop(1, 'rgba(242, 78, 30, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
   }
+}
 
-  // 2. CABEÇALHO SUPERIOR (Logo oficial + Notrofia. + Data)
+function drawTopBrandBar(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  PAD: number,
+  theme: ShareCardTheme,
+  palette: ThemePalette,
+  dateLabel: string
+) {
   const headerY = 112;
   drawNotrofiaLogoOnCanvas(ctx, PAD, headerY - 8, 72, theme);
 
@@ -238,9 +233,406 @@ export async function renderShareCardToCanvas(
   ctx.textAlign = 'right';
   ctx.font = '700 28px "Space Grotesk", -apple-system, sans-serif';
   ctx.fillStyle = palette.muted;
-  ctx.fillText(report.currentDateLabel.toUpperCase(), W - PAD, headerY + 28);
+  ctx.fillText(dateLabel.toUpperCase(), W - PAD, headerY + 28);
+}
 
-  // 3. CÁLCULO DE ALTURA DO BLOCO EDITORIAL (Ancoragem inteligente para foto vs sólido)
+function drawKpiStrip(
+  ctx: CanvasRenderingContext2D,
+  report: SessionComparisonReport,
+  PAD: number,
+  W: number,
+  cursorY: number,
+  kpiHeight: number,
+  palette: ThemePalette
+) {
+  const contentW = W - PAD * 2;
+  ctx.strokeStyle = palette.hairline;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(PAD, cursorY);
+  ctx.lineTo(W - PAD, cursorY);
+  ctx.stroke();
+
+  const kpiTop = cursorY + 46;
+  const colW = contentW / 3;
+
+  if (report.isCardioOnly) {
+    // Cardio-only KPI strip: Duração | Atividades | Status
+    ctx.textAlign = 'left';
+    ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText('DURAÇÃO', PAD, kpiTop);
+
+    const durStr = String(report.totalCardioMin);
+    ctx.font = '700 54px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.ink;
+    ctx.fillText(durStr, PAD, kpiTop + 62);
+    const durW = ctx.measureText(durStr).width;
+    ctx.font = '600 26px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText(' min', PAD + durW, kpiTop + 62);
+
+    ctx.strokeStyle = palette.hairline;
+    ctx.beginPath();
+    ctx.moveTo(PAD + colW, cursorY + 26);
+    ctx.lineTo(PAD + colW, cursorY + kpiHeight - 26);
+    ctx.stroke();
+
+    const col2X = PAD + colW + 34;
+    ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText('REGISTROS', col2X, kpiTop);
+    ctx.font = '700 54px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.ink;
+    ctx.fillText(String(report.currentSets), col2X, kpiTop + 62);
+
+    ctx.strokeStyle = palette.hairline;
+    ctx.beginPath();
+    ctx.moveTo(PAD + colW * 2, cursorY + 26);
+    ctx.lineTo(PAD + colW * 2, cursorY + kpiHeight - 26);
+    ctx.stroke();
+
+    const col3X = PAD + colW * 2 + 34;
+    ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText('SEQUÊNCIA', col3X, kpiTop);
+    ctx.font = '700 46px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.coral;
+    ctx.fillText('Ativa', col3X, kpiTop + 62);
+  } else {
+    // Coluna 1: Volume
+    ctx.textAlign = 'left';
+    ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText('VOLUME', PAD, kpiTop);
+
+    const volStr = report.currentVolumeKg.toLocaleString('pt-BR');
+    ctx.font = '700 54px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.ink;
+    ctx.fillText(volStr, PAD, kpiTop + 62);
+    const volNumW = ctx.measureText(volStr).width;
+    ctx.font = '600 26px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText(' kg', PAD + volNumW, kpiTop + 62);
+
+    if (report.volumeDeltaPct !== undefined) {
+      ctx.font = '700 26px "Space Grotesk", sans-serif';
+      ctx.fillStyle =
+        report.volumeDeltaPct > 0
+          ? palette.green
+          : report.volumeDeltaPct < 0
+          ? palette.coral
+          : palette.muted;
+      ctx.fillText(formatDelta(report.volumeDeltaPct), PAD, kpiTop + 104);
+    }
+
+    // Divisória vertical 1
+    ctx.strokeStyle = palette.hairline;
+    ctx.beginPath();
+    ctx.moveTo(PAD + colW, cursorY + 26);
+    ctx.lineTo(PAD + colW, cursorY + kpiHeight - 26);
+    ctx.stroke();
+
+    // Coluna 2: Séries
+    const col2X = PAD + colW + 34;
+    ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText('SÉRIES', col2X, kpiTop);
+
+    ctx.font = '700 54px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.ink;
+    ctx.fillText(String(report.currentSets), col2X, kpiTop + 62);
+
+    if (report.previousSets !== undefined) {
+      ctx.font = '500 26px "Space Grotesk", sans-serif';
+      ctx.fillStyle = palette.muted;
+      ctx.fillText(`ant. ${report.previousSets}`, col2X, kpiTop + 104);
+    }
+
+    // Divisória vertical 2
+    ctx.strokeStyle = palette.hairline;
+    ctx.beginPath();
+    ctx.moveTo(PAD + colW * 2, cursorY + 26);
+    ctx.lineTo(PAD + colW * 2, cursorY + kpiHeight - 26);
+    ctx.stroke();
+
+    // Coluna 3: Evolução (sem jargão 1RM)
+    const col3X = PAD + colW * 2 + 34;
+    ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText('EVOLUÇÃO', col3X, kpiTop);
+
+    ctx.font = '700 54px "Space Grotesk", sans-serif';
+    ctx.fillStyle =
+      report.avgProgressionPct === undefined
+        ? palette.ink
+        : report.avgProgressionPct > 0
+        ? palette.green
+        : report.avgProgressionPct < 0
+        ? palette.coral
+        : palette.ink;
+    ctx.fillText(
+      report.avgProgressionPct !== undefined ? formatDelta(report.avgProgressionPct) : 'Base',
+      col3X,
+      kpiTop + 62
+    );
+
+    ctx.font = '500 26px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText(report.previousDateLabel ? 'Força est.' : '1ª marca', col3X, kpiTop + 104);
+  }
+
+  ctx.strokeStyle = palette.hairline;
+  ctx.beginPath();
+  ctx.moveTo(PAD, cursorY + kpiHeight);
+  ctx.lineTo(W - PAD, cursorY + kpiHeight);
+  ctx.stroke();
+}
+
+function drawRowRightBadge(
+  ctx: CanvasRenderingContext2D,
+  row: SessionComparisonExerciseRow,
+  rightX: number,
+  y: number,
+  palette: ThemePalette
+) {
+  ctx.textAlign = 'right';
+  if (row.trend === 'cardio') {
+    ctx.font = '700 24px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText('CARDIO', rightX, y);
+  } else if (row.trend === 'up') {
+    ctx.font = '700 34px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.green;
+    ctx.fillText(`↗ ${formatDelta(row.deltaPct)}`, rightX, y);
+  } else if (row.trend === 'down') {
+    ctx.font = '700 34px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.coral;
+    ctx.fillText(`↘ ${formatDelta(row.deltaPct)}`, rightX, y);
+  } else if (row.trend === 'same') {
+    ctx.font = '600 30px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText('— 0,0%', rightX, y);
+  } else {
+    ctx.font = '700 24px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText('BASE', rightX, y);
+  }
+}
+
+export async function renderShareCardToCanvas(
+  canvas: HTMLCanvasElement,
+  options: ShareCardOptions
+): Promise<void> {
+  if (typeof document !== 'undefined' && 'fonts' in document) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // prossegue com fallback do sistema
+    }
+  }
+
+  const { report, theme, layout = 'editorial', backgroundImage } = options;
+  const W = SHARE_CARD_WIDTH;
+  const H = SHARE_CARD_HEIGHT;
+  const PAD = 88;
+  const contentW = W - PAD * 2;
+  const isDark = theme === 'dark';
+
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const palette: ThemePalette = isDark
+    ? {
+        bg: '#111622',
+        ink: '#FAF9F5',
+        muted: 'rgba(250, 249, 245, 0.64)',
+        subtle: 'rgba(250, 249, 245, 0.38)',
+        hairline: 'rgba(250, 249, 245, 0.14)',
+        coral: '#FF6030',
+        green: '#22C55E',
+        sheetFill: backgroundImage ? 'rgba(17, 22, 34, 0.84)' : '#161D2E',
+      }
+    : {
+        bg: '#FAF9F5',
+        ink: '#161F30',
+        muted: 'rgba(22, 31, 48, 0.60)',
+        subtle: 'rgba(22, 31, 48, 0.38)',
+        hairline: 'rgba(22, 31, 48, 0.12)',
+        coral: '#F24E1E',
+        green: '#16A34A',
+        sheetFill: backgroundImage ? 'rgba(250, 249, 245, 0.86)' : '#FFFFFF',
+      };
+
+  drawBackgroundLayer(ctx, W, H, theme, palette, backgroundImage, layout === 'poster');
+  drawTopBrandBar(ctx, W, PAD, theme, palette, report.currentDateLabel);
+
+  // =========================================================
+  // LAYOUT 2: PÔSTER (Foto-First / Foco no Hero + KPIs no rodapé)
+  // =========================================================
+  if (layout === 'poster') {
+    ctx.textBaseline = 'alphabetic';
+    const baseHeroY = backgroundImage ? H - 485 : H * 0.56;
+
+    ctx.textAlign = 'left';
+    ctx.font = '700 26px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.coral;
+    ctx.fillText(report.isCardioOnly ? 'CARDIO CONCLUÍDO' : 'TREINO CONCLUÍDO', PAD, baseHeroY);
+
+    ctx.font = '800 96px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.ink;
+    ctx.fillText(truncateText(ctx, report.workoutName, contentW), PAD, baseHeroY + 98);
+
+    ctx.font = '500 30px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    const posterSub = report.isCardioOnly
+      ? `${report.currentDateLabel} · Sequência ativa`
+      : report.previousDateLabel
+      ? `${report.currentDateLabel} vs ${report.previousDateLabel} · ${report.rows.length} exercício${
+          report.rows.length === 1 ? '' : 's'
+        }`
+      : `${report.currentDateLabel} · ${report.rows.length} exercício${
+          report.rows.length === 1 ? '' : 's'
+        }`;
+    ctx.fillText(posterSub, PAD, baseHeroY + 148);
+
+    drawKpiStrip(ctx, report, PAD, W, baseHeroY + 194, 185, palette);
+
+    const footerY = H - 82;
+    ctx.textAlign = 'left';
+    ctx.font = '700 24px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.subtle;
+    ctx.fillText('notrofia.app', PAD, footerY);
+
+    ctx.textAlign = 'right';
+    ctx.font = '600 24px "Space Grotesk", sans-serif';
+    ctx.fillText(`${report.currentSets} registros`, W - PAD, footerY);
+    return;
+  }
+
+  // =========================================================
+  // LAYOUT 3: FICHA (Caderno / Recibo Editorial Assinatura Notrofia)
+  // =========================================================
+  if (layout === 'ficha') {
+    const cardX = 64;
+    const cardW = W - cardX * 2;
+    const innerPad = 60;
+    const cardRight = cardX + cardW - innerPad;
+    const innerW = cardW - innerPad * 2;
+
+    const maxRows = Math.min(8, report.rows.length);
+    const visibleRows = report.rows.slice(0, maxRows);
+    const rowH = 98;
+    const headerBlockH = 265;
+    const summaryH = 155;
+    const cardH = Math.min(H - 310, headerBlockH + visibleRows.length * rowH + summaryH + 60);
+    const cardY = backgroundImage ? H - cardH - 86 : Math.round((H - cardH + 70) / 2);
+
+    // Folha de caderno limpa com moldura fina
+    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 34);
+    ctx.fillStyle = palette.sheetFill;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = palette.hairline;
+    ctx.stroke();
+
+    // 3 Furos de espiral no topo da folha (assinatura Notrofia)
+    [W / 2 - 110, W / 2, W / 2 + 110].forEach((rx) => {
+      ctx.beginPath();
+      ctx.arc(rx, cardY + 42, 10, 0, Math.PI * 2);
+      ctx.fillStyle = palette.coral;
+      ctx.fill();
+    });
+
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.font = '700 23px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.coral;
+    ctx.fillText(
+      `FICHA DO DIA · ${report.currentDateLabel.toUpperCase()}`,
+      cardX + innerPad,
+      cardY + 124
+    );
+
+    ctx.font = '800 72px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.ink;
+    ctx.fillText(truncateText(ctx, report.workoutName, innerW), cardX + innerPad, cardY + 206);
+
+    // Linha tracejada tipo bloco/recibo
+    const dashY1 = cardY + 245;
+    ctx.save();
+    ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = palette.hairline;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cardX + innerPad, dashY1);
+    ctx.lineTo(cardRight, dashY1);
+    ctx.stroke();
+    ctx.restore();
+
+    visibleRows.forEach((row, idx) => {
+      const y = dashY1 + 56 + idx * rowH;
+      ctx.textAlign = 'left';
+      ctx.font = '700 30px "Plus Jakarta Sans", -apple-system, sans-serif';
+      ctx.fillStyle = palette.ink;
+      ctx.fillText(truncateText(ctx, row.exerciseName, innerW - 190), cardX + innerPad, y);
+
+      ctx.font = '600 24px "Space Grotesk", sans-serif';
+      ctx.fillStyle = palette.muted;
+      const detail =
+        row.type === 'strength'
+          ? `${row.setsCount}× · ${row.currentDisplay}`
+          : row.currentDisplay;
+      ctx.fillText(detail, cardX + innerPad, y + 34);
+
+      drawRowRightBadge(ctx, row, cardRight, y + 18, palette);
+    });
+
+    const dashY2 = cardY + cardH - summaryH;
+    ctx.save();
+    ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = palette.hairline;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cardX + innerPad, dashY2);
+    ctx.lineTo(cardRight, dashY2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = 'left';
+    ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = palette.muted;
+    ctx.fillText(report.isCardioOnly ? 'DURAÇÃO' : 'TOTAL', cardX + innerPad, dashY2 + 54);
+
+    ctx.font = '700 40px "Space Grotesk", sans-serif';
+    ctx.fillStyle = palette.ink;
+    ctx.fillText(
+      report.isCardioOnly
+        ? `${report.totalCardioMin} min · ${report.currentSets} reg.`
+        : `${report.currentVolumeKg.toLocaleString('pt-BR')} kg · ${report.currentSets} séries`,
+      cardX + innerPad,
+      dashY2 + 104
+    );
+
+    if (!report.isCardioOnly && report.avgProgressionPct !== undefined) {
+      ctx.textAlign = 'right';
+      ctx.font = '700 38px "Space Grotesk", sans-serif';
+      ctx.fillStyle =
+        report.avgProgressionPct > 0
+          ? palette.green
+          : report.avgProgressionPct < 0
+          ? palette.coral
+          : palette.muted;
+      ctx.fillText(formatDelta(report.avgProgressionPct), cardRight, dashY2 + 104);
+    }
+    return;
+  }
+
+  // =========================================================
+  // LAYOUT 1 (PADRÃO): EDITORIAL COMPLETO
+  // =========================================================
   const maxVisibleRows = report.rows.length > 7 ? 6 : report.rows.length;
   const visibleRows = report.rows.slice(0, maxVisibleRows);
   const hiddenCount = report.rows.length - visibleRows.length;
@@ -255,13 +647,12 @@ export async function renderShareCardToCanvas(
     ? Math.max(380, H - 172 - blockHeight)
     : Math.max(300, Math.round((H - 150 - blockHeight) / 2) + 46);
 
-  // 4. HERO DO TREINO
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
 
   ctx.font = '700 26px "Plus Jakarta Sans", -apple-system, sans-serif';
   ctx.fillStyle = palette.coral;
-  ctx.fillText('TREINO CONCLUÍDO', PAD, cursorY);
+  ctx.fillText(report.isCardioOnly ? 'CARDIO CONCLUÍDO' : 'TREINO CONCLUÍDO', PAD, cursorY);
 
   cursorY += 86;
   ctx.font = '800 84px "Plus Jakarta Sans", -apple-system, sans-serif';
@@ -271,115 +662,18 @@ export async function renderShareCardToCanvas(
   cursorY += 46;
   ctx.font = '500 30px "Plus Jakarta Sans", -apple-system, sans-serif';
   ctx.fillStyle = palette.muted;
-  const subtitle = report.previousDateLabel
+  const subtitle = report.isCardioOnly
+    ? `${report.currentDateLabel} · Sequência preservada`
+    : report.previousDateLabel
     ? `${report.currentDateLabel} vs ${report.previousDateLabel}`
     : `${report.currentDateLabel} · Sessão base`;
   ctx.fillText(subtitle, PAD, cursorY);
 
   cursorY += 56;
 
-  // 5. FAIXA DE KPIs SEPARADA POR FILETES (Volume | Séries | Evolução)
-  ctx.strokeStyle = palette.hairline;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(PAD, cursorY);
-  ctx.lineTo(W - PAD, cursorY);
-  ctx.stroke();
-
-  const kpiTop = cursorY + 46;
-  const colW = contentW / 3;
-
-  // Coluna 1: Volume
-  ctx.textAlign = 'left';
-  ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillStyle = palette.muted;
-  ctx.fillText('VOLUME', PAD, kpiTop);
-
-  const volStr = report.currentVolumeKg.toLocaleString('pt-BR');
-  ctx.font = '700 54px "Space Grotesk", sans-serif';
-  ctx.fillStyle = palette.ink;
-  ctx.fillText(volStr, PAD, kpiTop + 62);
-  const volNumW = ctx.measureText(volStr).width;
-  ctx.font = '600 26px "Space Grotesk", sans-serif';
-  ctx.fillStyle = palette.muted;
-  ctx.fillText(' kg', PAD + volNumW, kpiTop + 62);
-
-  if (report.volumeDeltaPct !== undefined) {
-    ctx.font = '700 26px "Space Grotesk", sans-serif';
-    ctx.fillStyle =
-      report.volumeDeltaPct > 0
-        ? palette.green
-        : report.volumeDeltaPct < 0
-        ? palette.coral
-        : palette.muted;
-    ctx.fillText(formatDelta(report.volumeDeltaPct), PAD, kpiTop + 104);
-  }
-
-  // Divisória vertical 1
-  ctx.strokeStyle = palette.hairline;
-  ctx.beginPath();
-  ctx.moveTo(PAD + colW, cursorY + 26);
-  ctx.lineTo(PAD + colW, cursorY + kpiHeight - 26);
-  ctx.stroke();
-
-  // Coluna 2: Séries
-  const col2X = PAD + colW + 34;
-  ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillStyle = palette.muted;
-  ctx.fillText('SÉRIES', col2X, kpiTop);
-
-  ctx.font = '700 54px "Space Grotesk", sans-serif';
-  ctx.fillStyle = palette.ink;
-  ctx.fillText(String(report.currentSets), col2X, kpiTop + 62);
-
-  if (report.previousSets !== undefined) {
-    ctx.font = '500 26px "Space Grotesk", sans-serif';
-    ctx.fillStyle = palette.muted;
-    ctx.fillText(`ant. ${report.previousSets}`, col2X, kpiTop + 104);
-  }
-
-  // Divisória vertical 2
-  ctx.strokeStyle = palette.hairline;
-  ctx.beginPath();
-  ctx.moveTo(PAD + colW * 2, cursorY + 26);
-  ctx.lineTo(PAD + colW * 2, cursorY + kpiHeight - 26);
-  ctx.stroke();
-
-  // Coluna 3: Evolução
-  const col3X = PAD + colW * 2 + 34;
-  ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillStyle = palette.muted;
-  ctx.fillText('EVOLUÇÃO', col3X, kpiTop);
-
-  ctx.font = '700 54px "Space Grotesk", sans-serif';
-  ctx.fillStyle =
-    report.avgProgressionPct === undefined
-      ? palette.ink
-      : report.avgProgressionPct > 0
-      ? palette.green
-      : report.avgProgressionPct < 0
-      ? palette.coral
-      : palette.ink;
-  ctx.fillText(
-    report.avgProgressionPct !== undefined ? formatDelta(report.avgProgressionPct) : 'Base',
-    col3X,
-    kpiTop + 62
-  );
-
-  ctx.font = '500 26px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillStyle = palette.muted;
-  ctx.fillText(report.previousDateLabel ? '1RM médio' : '1ª marca', col3X, kpiTop + 104);
-
+  drawKpiStrip(ctx, report, PAD, W, cursorY, kpiHeight, palette);
   cursorY += kpiHeight;
 
-  // Linha inferior da faixa KPI
-  ctx.strokeStyle = palette.hairline;
-  ctx.beginPath();
-  ctx.moveTo(PAD, cursorY);
-  ctx.lineTo(W - PAD, cursorY);
-  ctx.stroke();
-
-  // 6. LISTA DE EXERCÍCIOS (Comparativo direto em filetes finos)
   visibleRows.forEach((row, idx) => {
     const rowTop = cursorY + idx * rowHeight;
 
@@ -392,45 +686,33 @@ export async function renderShareCardToCanvas(
       ctx.stroke();
     }
 
-    // Nome do exercício
     ctx.textAlign = 'left';
     ctx.font = '700 34px "Plus Jakarta Sans", -apple-system, sans-serif';
     ctx.fillStyle = palette.ink;
     ctx.fillText(truncateText(ctx, row.exerciseName, contentW - 210), PAD, rowTop + 52);
 
-    // Melhor série (Hoje ← Anterior)
     ctx.font = '600 26px "Space Grotesk", sans-serif';
-    ctx.fillStyle = palette.ink;
-    ctx.fillText(row.currentDisplay, PAD, rowTop + 92);
+    let xPos = PAD;
+    if (row.type === 'strength') {
+      const setsPrefix = `${row.setsCount}× · `;
+      ctx.fillStyle = palette.muted;
+      ctx.fillText(setsPrefix, xPos, rowTop + 92);
+      xPos += ctx.measureText(setsPrefix).width;
+    }
 
-    if (row.previousDisplay) {
+    ctx.fillStyle = palette.ink;
+    ctx.fillText(row.currentDisplay, xPos, rowTop + 92);
+
+    if (row.type === 'strength' && row.previousDisplay) {
       const curW = ctx.measureText(row.currentDisplay).width;
       ctx.fillStyle = palette.subtle;
-      ctx.fillText('  ←  ', PAD + curW, rowTop + 92);
+      ctx.fillText('  ←  ', xPos + curW, rowTop + 92);
       const arrowW = ctx.measureText('  ←  ').width;
       ctx.fillStyle = palette.muted;
-      ctx.fillText(row.previousDisplay, PAD + curW + arrowW, rowTop + 92);
+      ctx.fillText(row.previousDisplay, xPos + curW + arrowW, rowTop + 92);
     }
 
-    // Delta à direita
-    ctx.textAlign = 'right';
-    if (row.trend === 'up') {
-      ctx.font = '700 34px "Space Grotesk", sans-serif';
-      ctx.fillStyle = palette.green;
-      ctx.fillText(`↗ ${formatDelta(row.deltaPct)}`, W - PAD, rowTop + 72);
-    } else if (row.trend === 'down') {
-      ctx.font = '700 34px "Space Grotesk", sans-serif';
-      ctx.fillStyle = palette.coral;
-      ctx.fillText(`↘ ${formatDelta(row.deltaPct)}`, W - PAD, rowTop + 72);
-    } else if (row.trend === 'same') {
-      ctx.font = '600 30px "Space Grotesk", sans-serif';
-      ctx.fillStyle = palette.muted;
-      ctx.fillText('— 0,0%', W - PAD, rowTop + 72);
-    } else {
-      ctx.font = '700 24px "Plus Jakarta Sans", -apple-system, sans-serif';
-      ctx.fillStyle = palette.muted;
-      ctx.fillText('BASE', W - PAD, rowTop + 70);
-    }
+    drawRowRightBadge(ctx, row, W - PAD, rowTop + 72, palette);
   });
 
   if (hiddenCount > 0) {
@@ -445,7 +727,6 @@ export async function renderShareCardToCanvas(
     );
   }
 
-  // 7. ASSINATURA DISCRETA NO RODAPÉ
   const footerY = H - 88;
   ctx.strokeStyle = palette.hairline;
   ctx.lineWidth = 1.5;
