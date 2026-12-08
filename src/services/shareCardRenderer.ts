@@ -74,10 +74,8 @@ function drawNotrofiaLogoOnCanvas(
 
   ctx.save();
   if (theme === 'dark') {
-    ctx.beginPath();
-    ctx.arc(x + size / 2, y + size / 2, size * 0.62, 0, Math.PI * 2);
-    ctx.fillStyle = '#FAF9F5';
-    ctx.fill();
+    ctx.shadowColor = 'rgba(250, 249, 245, 0.52)';
+    ctx.shadowBlur = 4;
   }
   ctx.translate(x, y);
   ctx.scale(scale, scale);
@@ -129,6 +127,7 @@ function drawNotrofiaLogoOnCanvas(
     ctx.stroke(new Path2D(r.d));
   }
 
+  ctx.shadowBlur = 0;
   const nPath = new Path2D(
     'M59 104.5 C63.5 104.5 66.8 102.2 68.5 96.5 L75.2 75.0 L85.5 97.4 C87.8 102.2 91.8 103.5 95.5 101.8 C98.5 100.4 100.2 97.6 101.2 93.4 L107.2 64.5 C102.4 64.5 99.1 66.8 97.5 72.4 L91.8 91.5 L82.2 70.2 C80.0 65.4 76.2 64.0 72.4 65.8 C69.4 67.2 67.6 70.0 66.5 74.2 L59 104.5 Z'
   );

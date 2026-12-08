@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { useTheme } from '../hooks/useTheme';
 
 interface SplashPreloaderProps {
   onComplete: () => void;
@@ -7,7 +6,6 @@ interface SplashPreloaderProps {
 
 export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) => {
   const [exiting, setExiting] = useState(false);
-  const { resolvedTheme } = useTheme();
   const ink = '#161F30';
   const padFill = '#FFFFFF';
 
@@ -39,13 +37,7 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
 
         {/* Composição Animada Passo a Passo da Logo:
             1) Barra diagonal surge -> 2) Anilhas deslizam e travam -> 3) Caderno entra por cima + 3 argolas -> 4) "N" é escrito ao vivo */}
-        <div
-          className={`anim-logo-settle relative w-36 h-36 flex items-center justify-center ${
-            resolvedTheme === 'dark'
-              ? 'rounded-full bg-[#FAF9F5] shadow-[0_16px_40px_rgba(0,0,0,0.36)] p-2'
-              : ''
-          }`}
-        >
+        <div className="anim-logo-settle relative w-36 h-36 flex items-center justify-center dark:drop-shadow-[0_0_2px_rgba(250,249,245,0.55)]">
           <svg viewBox="0 0 160 160" fill="none" className="w-full h-full overflow-visible">
             <defs>
               {/* Máscara que escreve o N coral continuamente seguindo o traço da caneta */}
