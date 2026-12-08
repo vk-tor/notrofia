@@ -112,7 +112,7 @@ export const WorkoutLoggerScreen: React.FC<WorkoutLoggerScreenProps> = ({
   // Autocomplete PT-BR (+895 exercícios)
   const searchResults = useExerciseSearch(exerciseDraft, isEditingExercise);
 
-  // Animações Coreografadas (Design System Seção 7)
+  // Animações Coreografadas
   const [exitingWorkout, setExitingWorkout] = useState<{
     text: string;
     dir: 'next' | 'prev';
