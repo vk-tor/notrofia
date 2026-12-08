@@ -9,6 +9,12 @@
 </p>
 
 <p align="center">
+  <a href="https://notrofia.netlify.app/">
+    <img src="https://img.shields.io/badge/Acessar_App-notrofia.netlify.app-F24E1E?style=for-the-badge&logo=netlify&logoColor=FFFFFF" alt="Acessar Notrofia" />
+  </a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/React-19-161F30?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-161F30?style=flat-square&logo=typescript&logoColor=3178C6" alt="TypeScript 5.7" />
   <img src="https://img.shields.io/badge/Vite-6-161F30?style=flat-square&logo=vite&logoColor=646CFF" alt="Vite 6" />
