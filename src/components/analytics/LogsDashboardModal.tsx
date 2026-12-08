@@ -9,6 +9,7 @@ import {
 } from '../../services/analyticsEngine';
 import { getLazyLinkSuggestions, type LazyLinkSuggestion } from '../../services/fuzzyLinker';
 import type { ScheduleMode, UserExercise, WorkoutTemplate } from '../../types/models';
+import { useTheme } from '../../hooks/useTheme';
 import { NotrofiaEmblemIcon } from '../NotrofiaIcons';
 import { CardioBarChart } from './CardioBarChart';
 
@@ -49,6 +50,7 @@ export const LogsDashboardModal: React.FC<LogsDashboardModalProps> = ({
   onOpenImporter,
   onOpenLibrary,
 }) => {
+  const { resolvedTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<DashboardTabKey>(initialTab);
   const [snapshot, setSnapshot] = useState<AnalyticsSnapshot | null>(null);
   const [historyItems, setHistoryItems] = useState<SessionWithLogs[]>([]);
@@ -116,7 +118,7 @@ export const LogsDashboardModal: React.FC<LogsDashboardModalProps> = ({
           {/* Header Editorial Limpo */}
           <div className="grid grid-cols-[40px_1fr_40px] items-center px-6 pt-5 pb-2">
             <div className="w-8 h-8 flex items-center justify-center">
-              <NotrofiaEmblemIcon className="w-7 h-7 dark:drop-shadow-[0_0_1.5px_rgba(250,249,245,0.65)]" />
+              <NotrofiaEmblemIcon variant={resolvedTheme} className="w-7 h-7" />
             </div>
             <h2 className="justify-self-center font-display text-[16px] font-bold tracking-[-0.02em] text-[var(--nf-ink)]">
               Notrofia

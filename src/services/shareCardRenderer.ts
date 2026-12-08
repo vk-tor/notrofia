@@ -67,16 +67,15 @@ function drawNotrofiaLogoOnCanvas(
   size: number,
   theme: ShareCardTheme
 ) {
-  const ink = '#161F30';
-  const padFill = '#FFFFFF';
+  const isDark = theme === 'dark';
+  const metal = isDark ? '#D6DFEA' : '#161F30';
+  const padFill = isDark ? '#FAF9F5' : '#FFFFFF';
+  const padStroke = isDark ? '#111622' : '#161F30';
+  const padStrokeWidth = isDark ? 6.8 : 6.2;
   const coral = '#F24E1E';
   const scale = size / 140;
 
   ctx.save();
-  if (theme === 'dark') {
-    ctx.shadowColor = 'rgba(250, 249, 245, 0.52)';
-    ctx.shadowBlur = 4;
-  }
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ctx.translate(-10, -8);
@@ -84,7 +83,7 @@ function drawNotrofiaLogoOnCanvas(
   ctx.save();
   ctx.translate(80, 84);
   ctx.rotate((-34 * Math.PI) / 180);
-  ctx.fillStyle = ink;
+  ctx.fillStyle = metal;
   drawRoundedRect(ctx, -70, -4.2, 140, 8.4, 4.2);
   ctx.fill();
   drawRoundedRect(ctx, -50, -22, 10.5, 44, 5.2);
@@ -105,8 +104,8 @@ function drawNotrofiaLogoOnCanvas(
   drawRoundedRect(ctx, 46, 37, 68, 88, 12);
   ctx.fillStyle = padFill;
   ctx.fill();
-  ctx.lineWidth = 6.2;
-  ctx.strokeStyle = ink;
+  ctx.lineWidth = padStrokeWidth;
+  ctx.strokeStyle = padStroke;
   ctx.stroke();
 
   const rings = [
@@ -123,11 +122,10 @@ function drawNotrofiaLogoOnCanvas(
     ctx.fillStyle = coral;
     ctx.fill();
 
-    ctx.strokeStyle = ink;
+    ctx.strokeStyle = metal;
     ctx.stroke(new Path2D(r.d));
   }
 
-  ctx.shadowBlur = 0;
   const nPath = new Path2D(
     'M59 104.5 C63.5 104.5 66.8 102.2 68.5 96.5 L75.2 75.0 L85.5 97.4 C87.8 102.2 91.8 103.5 95.5 101.8 C98.5 100.4 100.2 97.6 101.2 93.4 L107.2 64.5 C102.4 64.5 99.1 66.8 97.5 72.4 L91.8 91.5 L82.2 70.2 C80.0 65.4 76.2 64.0 72.4 65.8 C69.4 67.2 67.6 70.0 66.5 74.2 L59 104.5 Z'
   );

@@ -13,6 +13,7 @@ import { ExerciseAutocompletePopover } from './ExerciseAutocompletePopover';
 import { StreakPopover } from './StreakPopover';
 import { useActiveWorkout, type RegisterSetOptions } from '../hooks/useActiveWorkout';
 import { useExerciseSearch } from '../hooks/useExerciseSearch';
+import { useTheme } from '../hooks/useTheme';
 import type { SessionComparisonReport } from '../services/analyticsEngine';
 import type { ExerciseType, SetTechnique, WeightUnit } from '../types/models';
 import { formatHeaderDatePT } from '../utils/text';
@@ -73,6 +74,7 @@ interface ExitingBoxSnapshot {
 
 export const WorkoutLoggerScreen: React.FC = () => {
   const workout = useActiveWorkout();
+  const { resolvedTheme } = useTheme();
 
   // Modais e Popovers
   const [isImporterOpen, setIsImporterOpen] = useState(false);
@@ -516,7 +518,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                     logbookBounceKey > 0 ? 'anim-logbook-bounce' : ''
                   }`}
                 >
-                  <NotrofiaEmblemIcon className="w-full h-full dark:drop-shadow-[0_0_1.5px_rgba(250,249,245,0.65)]" />
+                  <NotrofiaEmblemIcon variant={resolvedTheme} className="w-full h-full" />
                 </span>
                 {workout.loggedCountToday > 0 && (
                   <span
@@ -546,7 +548,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   aria-label="Importar Planilha de Treino"
                   className="w-12 h-12 rounded-[16px] bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
                 >
-                  <DocumentImportIcon className="w-8 h-8 dark:drop-shadow-[0_0_1.2px_rgba(250,249,245,0.55)]" />
+                  <DocumentImportIcon variant={resolvedTheme} className="w-8 h-8" />
                 </button>
               ) : (
                 <div className="relative">
@@ -1267,7 +1269,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
               aria-label="Técnicas de Intensidade"
               className="relative w-[54px] h-[54px] rounded-[18px] bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
             >
-              <AdvancedPlatesIcon className="w-10 h-10 dark:drop-shadow-[0_0_1.2px_rgba(250,249,245,0.55)]" />
+              <AdvancedPlatesIcon variant={resolvedTheme} className="w-10 h-10" />
               {(workout.technique !== 'normal' || workout.isSubSetContinuation || hasArmedNote) && (
                 <span
                   key={`tech-${workout.technique}-${workout.isSubSetContinuation}-${hasArmedNote}`}

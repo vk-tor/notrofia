@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTheme } from '../hooks/useTheme';
 
 interface SplashPreloaderProps {
   onComplete: () => void;
@@ -6,8 +7,12 @@ interface SplashPreloaderProps {
 
 export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) => {
   const [exiting, setExiting] = useState(false);
-  const ink = '#161F30';
-  const padFill = '#FFFFFF';
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
+  const metal = isDark ? '#D6DFEA' : '#161F30';
+  const padFill = isDark ? '#FAF9F5' : '#FFFFFF';
+  const padStroke = isDark ? '#111622' : '#161F30';
+  const padStrokeWidth = isDark ? '6.8' : '6.2';
 
   useEffect(() => {
     const exitTimer = setTimeout(() => {
@@ -37,7 +42,7 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
 
         {/* Composição Animada Passo a Passo da Logo:
             1) Barra diagonal surge -> 2) Anilhas deslizam e travam -> 3) Caderno entra por cima + 3 argolas -> 4) "N" é escrito ao vivo */}
-        <div className="anim-logo-settle relative w-36 h-36 flex items-center justify-center dark:drop-shadow-[0_0_2px_rgba(250,249,245,0.55)]">
+        <div className="anim-logo-settle relative w-36 h-36 flex items-center justify-center">
           <svg viewBox="0 0 160 160" fill="none" className="w-full h-full overflow-visible">
             <defs>
               {/* Máscara que escreve o N coral continuamente seguindo o traço da caneta */}
@@ -57,19 +62,19 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
             {/* PASSO 1 & 2: BARRA OLÍMPICA DIAGONAL + ANILHAS ENTRANDO PELAS PONTAS */}
             <g transform="translate(80 84) rotate(-34)">
               <g className="anim-bar-expand">
-                <rect x="-70" y="-4.2" width="140" height="8.4" rx="4.2" fill={ink} />
+                <rect x="-70" y="-4.2" width="140" height="8.4" rx="4.2" fill={metal} />
               </g>
               <g className="anim-plate-l1">
-                <rect x="-50" y="-22" width="10.5" height="44" rx="5.2" fill={ink} />
+                <rect x="-50" y="-22" width="10.5" height="44" rx="5.2" fill={metal} />
               </g>
               <g className="anim-plate-r1">
-                <rect x="39.5" y="-22" width="10.5" height="44" rx="5.2" fill={ink} />
+                <rect x="39.5" y="-22" width="10.5" height="44" rx="5.2" fill={metal} />
               </g>
               <g className="anim-plate-l2">
-                <rect x="-63.5" y="-14.5" width="9.5" height="29" rx="4.7" fill={ink} />
+                <rect x="-63.5" y="-14.5" width="9.5" height="29" rx="4.7" fill={metal} />
               </g>
               <g className="anim-plate-r2">
-                <rect x="54" y="-14.5" width="9.5" height="29" rx="4.7" fill={ink} />
+                <rect x="54" y="-14.5" width="9.5" height="29" rx="4.7" fill={metal} />
               </g>
             </g>
 
@@ -83,8 +88,8 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
                   height="88"
                   rx="12"
                   fill={padFill}
-                  stroke={ink}
-                  strokeWidth="6.2"
+                  stroke={padStroke}
+                  strokeWidth={padStrokeWidth}
                 />
               </g>
 
@@ -92,7 +97,7 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
                 <circle cx="60" cy="48.5" r="6" fill="#F24E1E" />
                 <path
                   d="M53.5 36.5 C53.5 23.5 64 23.5 64 36.5 C64 43 62.5 47.5 60 49"
-                  stroke={ink}
+                  stroke={metal}
                   strokeWidth="5.4"
                   strokeLinecap="round"
                 />
@@ -101,7 +106,7 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
                 <circle cx="80" cy="48.5" r="6" fill="#F24E1E" />
                 <path
                   d="M73.5 36.5 C73.5 23.5 84 23.5 84 36.5 C84 43 82.5 47.5 80 49"
-                  stroke={ink}
+                  stroke={metal}
                   strokeWidth="5.4"
                   strokeLinecap="round"
                 />
@@ -110,7 +115,7 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
                 <circle cx="100" cy="48.5" r="6" fill="#F24E1E" />
                 <path
                   d="M93.5 36.5 C93.5 23.5 104 23.5 104 36.5 C104 43 102.5 47.5 100 49"
-                  stroke={ink}
+                  stroke={metal}
                   strokeWidth="5.4"
                   strokeLinecap="round"
                 />
