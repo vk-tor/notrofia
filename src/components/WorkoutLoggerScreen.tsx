@@ -1,16 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { StickyNote, SkipForward, X } from 'lucide-react';
+import { StickyNote, SkipForward, X, Flame } from 'lucide-react';
 import {
   DocumentImportIcon,
   AdvancedPlatesIcon,
   NavChevron,
   MultiplyMark,
+  NotrofiaEmblemIcon,
 } from './NotrofiaIcons';
 import { MinimalNumberColumn } from './MinimalNumberColumn';
 import { MinimalCardioStage } from './MinimalCardioStage';
 import { ExerciseAutocompletePopover } from './ExerciseAutocompletePopover';
+import { StreakPopover } from './StreakPopover';
 import { useActiveWorkout, type RegisterSetOptions } from '../hooks/useActiveWorkout';
 import { useExerciseSearch } from '../hooks/useExerciseSearch';
+import { useTheme } from '../hooks/useTheme';
 import { PlanImporterModal } from './importer/PlanImporterModal';
 import { LogsDashboardModal } from './analytics/LogsDashboardModal';
 import { WorkoutComparisonSheet } from './WorkoutComparisonSheet';
@@ -64,10 +67,13 @@ interface ExitingBoxSnapshot {
 
 export const WorkoutLoggerScreen: React.FC = () => {
   const workout = useActiveWorkout();
+  const { resolvedTheme } = useTheme();
 
-  // Modais (Canto Superior Esquerdo e Direito + Quadro Comparativo ao finalizar treino)
+  // Modais e Popovers
   const [isImporterOpen, setIsImporterOpen] = useState(false);
+  const [importerInitialTab, setImporterInitialTab] = useState<'routine' | 'history'>('routine');
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
+  const [showStreakPopover, setShowStreakPopover] = useState(false);
   const [comparisonReport, setComparisonReport] = useState<SessionComparisonReport | null>(null);
 
   // Estados locais de edição inline
@@ -117,7 +123,15 @@ export const WorkoutLoggerScreen: React.FC = () => {
   const holdIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const holdTriggeredRef = useRef(false);
 
-  const swipeStartX = useRef<number | null>(null);
+  // Swipe horizontal no header de treino e no palco central (com trava anti-toque acidental)
+  const headerSwipeStartX = useRef<number | null>(null);
+  const stageSwipeRef = useRef<{
+    startX: number;
+    startY: number;
+    lockedHorizontal: boolean;
+  } | null>(null);
+  const [stageDragX, setStageDragX] = useState(0);
+
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const boxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const workoutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -148,6 +162,25 @@ export const WorkoutLoggerScreen: React.FC = () => {
     };
   }, []);
 
+  // Slots de treino no seletor superior: Rotinas do usuário + opção excepcional "Só Cardio"
+  const workoutSlots =
+    workout.templates.length > 0
+      ? [
+          ...workout.templates.map((t, idx) => ({
+            kind: 'template' as const,
+            index: idx,
+            id: t.id,
+            name: t.name,
+          })),
+          {
+            kind: 'cardio' as const,
+            index: workout.templates.length,
+            id: '__cardio_only__',
+            name: 'Só Cardio',
+          },
+        ]
+      : [];
+
   // Dispara Box Slide 3D ao trocar de exercício
   const runExerciseBoxSlide = async (targetIndex: number, dir: 'next' | 'prev') => {
     if (!workout.activeTemplate || workout.activeTemplate.items.length === 0) return;
@@ -175,15 +208,22 @@ export const WorkoutLoggerScreen: React.FC = () => {
     }, 440);
   };
 
-  // Troca de Treino em Arco Orbital Anti-horário (Relógio)
+  // Troca de Treino em Arco Orbital Anti-horário (Relógio) — inclui opção "Só Cardio"
   const handleCycleWorkout = async (step: -1 | 1) => {
-    if (workout.templates.length <= 1) return;
+    if (workoutSlots.length <= 1) return;
     const dir: 'next' | 'prev' = step > 0 ? 'next' : 'prev';
     const key = Date.now();
-    const currentIdx = workout.activeTemplate
-      ? workout.templates.findIndex((t) => t.id === workout.activeTemplate!.id)
+
+    const currentIdx = workout.isCardioOnlyMode
+      ? workout.templates.length
+      : workout.activeTemplate
+      ? Math.max(
+          0,
+          workout.templates.findIndex((t) => t.id === workout.activeTemplate!.id)
+        )
       : 0;
-    const nextIdx = (currentIdx + step + workout.templates.length) % workout.templates.length;
+    const nextIdx = (currentIdx + step + workoutSlots.length) % workoutSlots.length;
+    const nextSlot = workoutSlots[nextIdx];
 
     setExitingWorkout({ text: workout.workoutName, dir, key });
     setEnteringWorkout({ dir, key });
@@ -202,7 +242,11 @@ export const WorkoutLoggerScreen: React.FC = () => {
     setEnteringBox({ dir, key });
     setHeroSetAnim(null);
 
-    await workout.selectTemplateByIndex(nextIdx);
+    if (nextSlot.kind === 'cardio') {
+      await workout.enterCardioOnlyMode();
+    } else {
+      await workout.selectTemplateByIndex(nextSlot.index);
+    }
 
     if (workoutTimerRef.current) clearTimeout(workoutTimerRef.current);
     workoutTimerRef.current = setTimeout(() => setExitingWorkout(null), 410);
@@ -219,17 +263,77 @@ export const WorkoutLoggerScreen: React.FC = () => {
     await runExerciseBoxSlide(nextIdx, dir);
   };
 
-  const handleSwipeStart = (e: React.PointerEvent) => {
-    swipeStartX.current = e.clientX;
+  // Gestos de swipe do seletor superior de treino
+  const handleHeaderSwipeStart = (e: React.PointerEvent) => {
+    headerSwipeStartX.current = e.clientX;
   };
 
-  const handleSwipeEnd = (e: React.PointerEvent, onCycle: (step: -1 | 1) => void) => {
-    if (swipeStartX.current === null) return;
-    const dx = e.clientX - swipeStartX.current;
-    swipeStartX.current = null;
+  const handleHeaderSwipeEnd = (e: React.PointerEvent) => {
+    if (headerSwipeStartX.current === null) return;
+    const dx = e.clientX - headerSwipeStartX.current;
+    headerSwipeStartX.current = null;
     if (Math.abs(dx) > 36) {
-      onCycle(dx < 0 ? 1 : -1);
+      void handleCycleWorkout(dx < 0 ? 1 : -1);
     }
+  };
+
+  // Gestos de swipe lateral na tela inteira para passar de exercício (com trava anti-toques)
+  const templateItems = workout.activeTemplate?.items || [];
+  const canCycleExercises = !workout.isCardioOnlyMode && templateItems.length > 1;
+
+  const handleStagePointerDown = (e: React.PointerEvent) => {
+    if (!canCycleExercises || isEditingExercise || isEditingWorkout) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [data-no-swipe="true"]')) {
+      stageSwipeRef.current = null;
+      return;
+    }
+    stageSwipeRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      lockedHorizontal: false,
+    };
+  };
+
+  const handleStagePointerMove = (e: React.PointerEvent) => {
+    const cur = stageSwipeRef.current;
+    if (!cur) return;
+    const dx = e.clientX - cur.startX;
+    const dy = e.clientY - cur.startY;
+
+    if (!cur.lockedHorizontal) {
+      // Aborta silenciosamente se o gesto começou vertical (rolagem / arraste numérico)
+      if (Math.abs(dy) > 14 && Math.abs(dy) >= Math.abs(dx)) {
+        stageSwipeRef.current = null;
+        if (stageDragX !== 0) setStageDragX(0);
+        return;
+      }
+      if (Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+        cur.lockedHorizontal = true;
+      }
+    }
+
+    if (cur.lockedHorizontal) {
+      setStageDragX(Math.max(-44, Math.min(44, dx * 0.25)));
+    }
+  };
+
+  const handleStagePointerUp = (e: React.PointerEvent) => {
+    const cur = stageSwipeRef.current;
+    stageSwipeRef.current = null;
+    setStageDragX(0);
+    if (!cur || !cur.lockedHorizontal) return;
+
+    const dx = e.clientX - cur.startX;
+    const dy = e.clientY - cur.startY;
+    if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+      void handleCycleExercise(dx < 0 ? 1 : -1);
+    }
+  };
+
+  const handleStagePointerCancel = () => {
+    stageSwipeRef.current = null;
+    setStageDragX(0);
   };
 
   // Ação Principal: Registrar Série (< 2ms no Dexie.js + Coreografia Completa)
@@ -286,7 +390,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
       }, 430);
     }
 
-    // 7. Se era a ÚLTIMA SÉRIE DO TREINO -> Abre Quadro Comparativo com a sessão anterior!
+    // 7. Se era a ÚLTIMA SÉRIE DO TREINO (ou Só Cardio concluído) -> Abre Quadro Comparativo!
     if (outcome.completedSessionId) {
       const completedSid = outcome.completedSessionId;
       if (comparisonTimerRef.current) clearTimeout(comparisonTimerRef.current);
@@ -365,9 +469,8 @@ export const WorkoutLoggerScreen: React.FC = () => {
   const dateLabel = formatHeaderDatePT();
   const hasWorkoutDefined = workout.workoutName.trim().length > 0;
   const hasExerciseDefined = workout.exerciseName.trim().length > 0;
-  const canCycleWorkouts = workout.templates.length > 1;
-  const templateItems = workout.activeTemplate?.items || [];
-  const canCycleExercises = templateItems.length > 1;
+  const hasRoutineDefined = workout.templates.length > 0;
+  const canCycleWorkouts = workoutSlots.length > 1;
   const isLastItemInWorkout =
     templateItems.length > 0 && workout.activeTemplateItemIndex >= templateItems.length - 1;
   const hasArmedNote = workout.setNotes.trim().length > 0;
@@ -378,60 +481,129 @@ export const WorkoutLoggerScreen: React.FC = () => {
     workout.targetSets !== undefined &&
     workout.setNumber > workout.targetSets;
 
+  const streakCount = workout.streakSummary?.currentStreak ?? 0;
+  const streakLit = Boolean(workout.streakSummary?.trainedToday);
+
   return (
     <>
-      <div className="relative grid grid-rows-[auto_1fr_auto] w-full h-full bg-[#FAF9F5] text-[#161B26] px-5 pt-5 pb-6 select-none overflow-hidden">
+      <div className="relative grid grid-rows-[auto_1fr_auto] w-full h-full bg-[var(--nf-canvas)] text-[var(--nf-ink-strong)] px-5 pt-5 pb-6 select-none overflow-hidden transition-colors duration-200">
         {/* 1. CABEÇALHO SUPERIOR + 2. SELETOR DE TREINO */}
         <div>
-          <header className="grid grid-cols-[48px_1fr_48px] items-center">
-            {/* Esquerda: Logo Oficial Finalista A -> Abre Dashboard de Logs, Gráficos e Heatmap */}
-            <button
-              type="button"
-              onClick={() => setIsDashboardOpen(true)}
-              aria-label="Abrir Logs, Gráficos e Configurações"
-              className="relative w-12 h-12 rounded-full bg-gradient-to-b from-white to-[#F3F1EB] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.12),0_2px_4px_rgba(20,24,33,0.04)] ring-1 ring-black/[0.06] flex items-center justify-center p-1.5 active:scale-95 transition-transform cursor-pointer"
-            >
-              <img
-                key={logbookBounceKey}
-                src="/logo.svg"
-                alt="Notrofia"
-                className={`w-full h-full object-contain ${
-                  logbookBounceKey > 0 ? 'anim-logbook-bounce' : ''
-                }`}
-              />
-              {workout.loggedCountToday > 0 && (
+          <header className="grid grid-cols-[1fr_auto_1fr] items-center">
+            {/* Esquerda: Logo Oficial -> Abre Dashboard de Relatórios, Histórico e Ajustes */}
+            <div className="justify-self-start">
+              <button
+                type="button"
+                onClick={() => setIsDashboardOpen(true)}
+                aria-label="Abrir Logs, Gráficos e Configurações"
+                className="relative w-12 h-12 rounded-full bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] flex items-center justify-center p-1.5 active:scale-95 transition-transform cursor-pointer"
+              >
                 <span
-                  key={`cnt-${workout.loggedCountToday}`}
-                  className="anim-badge-pop absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F24E1E] ring-2 ring-[#FAF9F5] text-white font-numeric text-[10.5px] font-bold flex items-center justify-center shadow-xs"
+                  key={logbookBounceKey}
+                  className={`w-full h-full flex items-center justify-center ${
+                    logbookBounceKey > 0 ? 'anim-logbook-bounce' : ''
+                  }`}
                 >
-                  {workout.loggedCountToday}
+                  <NotrofiaEmblemIcon variant={resolvedTheme} className="w-full h-full" />
                 </span>
-              )}
-            </button>
+                {workout.loggedCountToday > 0 && (
+                  <span
+                    key={`cnt-${workout.loggedCountToday}`}
+                    className="anim-badge-pop absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F24E1E] ring-2 ring-[var(--nf-canvas)] text-white font-numeric text-[10.5px] font-bold flex items-center justify-center shadow-xs"
+                  >
+                    {workout.loggedCountToday}
+                  </span>
+                )}
+              </button>
+            </div>
 
             {/* Centro: Data atual discreta */}
-            <span className="justify-self-center font-display text-[14.5px] font-medium tracking-[-0.01em] text-[#2B303B]">
+            <span className="justify-self-center font-display text-[14.5px] font-medium tracking-[-0.01em] text-[var(--nf-muted)]">
               {dateLabel}
             </span>
 
-            {/* Direita: Prancheta Editorial -> Abre Importador de Planilha DSL */}
-            <button
-              type="button"
-              onClick={() => setIsImporterOpen(true)}
-              aria-label="Importar Planilha de Treino"
-              className="w-12 h-12 rounded-full bg-gradient-to-b from-white to-[#F3F1EB] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.12),0_2px_4px_rgba(20,24,33,0.04)] ring-1 ring-black/[0.06] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-            >
-              <DocumentImportIcon className="w-8 h-8" />
-            </button>
+            {/* Direita: Importador no 1º uso -> Streak animada quando já existe rotina definida */}
+            <div className="justify-self-end relative">
+              {!hasRoutineDefined ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImporterInitialTab('routine');
+                    setIsImporterOpen(true);
+                  }}
+                  aria-label="Importar Planilha de Treino"
+                  className="w-12 h-12 rounded-full bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+                >
+                  <DocumentImportIcon className="w-8 h-8" />
+                </button>
+              ) : (
+                <div className="relative">
+                  {workout.streakJustIgnited && (
+                    <>
+                      {[
+                        { tx: '-18px', ty: '-14px' },
+                        { tx: '18px', ty: '-14px' },
+                        { tx: '-20px', ty: '12px' },
+                        { tx: '20px', ty: '12px' },
+                      ].map((sp, i) => (
+                        <span
+                          key={`streak-sp-${i}`}
+                          style={
+                            {
+                              '--tx': sp.tx,
+                              '--ty': sp.ty,
+                            } as React.CSSProperties
+                          }
+                          className="anim-spark pointer-events-none absolute top-1/2 left-1/2 w-1.5 h-1.5 rounded-full bg-[#F24E1E]"
+                        />
+                      ))}
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowStreakPopover((prev) => !prev)}
+                    aria-label="Sequência de treinos"
+                    className={`relative h-12 min-w-[48px] px-3 rounded-full bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] inline-flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer ${
+                      workout.streakJustIgnited ? 'anim-streak-ignite' : ''
+                    }`}
+                  >
+                    <Flame
+                      className={`w-[18px] h-[18px] transition-colors ${
+                        streakLit ? 'text-[#F24E1E]' : 'text-[var(--nf-muted)]'
+                      }`}
+                      fill={streakLit ? 'currentColor' : 'none'}
+                      strokeWidth={2.2}
+                    />
+                    <span
+                      className={`font-numeric text-[14.5px] font-bold leading-none ${
+                        streakLit ? 'text-[#F24E1E]' : 'text-[var(--nf-ink)]'
+                      }`}
+                    >
+                      {streakCount}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
           </header>
 
-          {/* 2. SELETOR DE TREINO (Arco Orbital Anti-horário + Edição ao Toque) */}
+          {/* Popover da Streak */}
+          <StreakPopover
+            isOpen={showStreakPopover}
+            summary={workout.streakSummary}
+            onClose={() => setShowStreakPopover(false)}
+            onOpenCalendar={() => setIsDashboardOpen(true)}
+            onOpenImporter={() => {
+              setImporterInitialTab('routine');
+              setIsImporterOpen(true);
+            }}
+          />
+
+          {/* 2. SELETOR DE TREINO (Arco Orbital Anti-horário + Opção Excepcional Só Cardio) */}
           <div
-            onPointerDown={canCycleWorkouts && !isEditingWorkout ? handleSwipeStart : undefined}
+            onPointerDown={canCycleWorkouts && !isEditingWorkout ? handleHeaderSwipeStart : undefined}
             onPointerUp={
-              canCycleWorkouts && !isEditingWorkout
-                ? (e) => handleSwipeEnd(e, (s) => void handleCycleWorkout(s))
-                : undefined
+              canCycleWorkouts && !isEditingWorkout ? handleHeaderSwipeEnd : undefined
             }
             className="mt-6 flex items-center justify-center min-h-[38px] touch-pan-y"
           >
@@ -452,7 +624,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                 }}
                 autoFocus
                 placeholder="Qual é o treino de hoje?"
-                className="w-60 text-center bg-transparent font-display text-[17px] font-semibold tracking-[-0.02em] text-[#161B26] placeholder:italic placeholder:font-normal placeholder:text-[#161B26]/35 focus:outline-none border-b border-[#F24E1E]/50 pb-0.5"
+                className="w-60 text-center bg-transparent font-display text-[17px] font-semibold tracking-[-0.02em] text-[var(--nf-ink)] placeholder:italic placeholder:font-normal placeholder:text-[var(--nf-ink)]/35 focus:outline-none border-b border-[#F24E1E]/50 pb-0.5"
               />
             ) : !hasWorkoutDefined ? (
               <button
@@ -461,7 +633,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   setWorkoutDraft('');
                   setIsEditingWorkout(true);
                 }}
-                className="font-display italic text-[16.5px] font-medium tracking-[-0.01em] text-[#161B26] opacity-35 hover:opacity-55 transition-opacity cursor-text"
+                className="font-display italic text-[16.5px] font-medium tracking-[-0.01em] text-[var(--nf-ink)] opacity-35 hover:opacity-55 transition-opacity cursor-text"
               >
                 Qual é o treino de hoje?
               </button>
@@ -474,18 +646,18 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   aria-label="Treino anterior"
                   className={`w-7 h-7 rounded-full flex items-center justify-center transition-all z-10 ${
                     canCycleWorkouts
-                      ? 'text-[#161B26]/55 hover:text-[#F24E1E] hover:bg-black/[0.03] active:scale-85 cursor-pointer'
+                      ? 'text-[var(--nf-muted)] hover:text-[#F24E1E] hover:bg-[var(--nf-ink)]/[0.04] active:scale-85 cursor-pointer'
                       : 'opacity-0 pointer-events-none'
                   }`}
                 >
                   <NavChevron direction="left" className="w-3.5 h-3.5" />
                 </button>
 
-                <div className="relative min-w-[110px] h-[32px] flex items-center justify-center overflow-visible">
+                <div className="relative min-w-[116px] h-[32px] flex items-center justify-center overflow-visible">
                   {exitingWorkout && (
                     <span
                       key={`w-out-${exitingWorkout.key}`}
-                      className={`orbit-pivot pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[18px] font-bold tracking-[-0.025em] text-[#161B26] whitespace-nowrap ${
+                      className={`orbit-pivot pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[18px] font-bold tracking-[-0.025em] text-[var(--nf-ink)] whitespace-nowrap ${
                         exitingWorkout.dir === 'next'
                           ? 'anim-workout-out-ccw'
                           : 'anim-workout-out-cw'
@@ -498,10 +670,15 @@ export const WorkoutLoggerScreen: React.FC = () => {
                     key={`w-in-${enteringWorkout.key}`}
                     type="button"
                     onClick={() => {
+                      if (workout.isCardioOnlyMode) return;
                       setWorkoutDraft(workout.workoutName);
                       setIsEditingWorkout(true);
                     }}
-                    className={`orbit-pivot font-display text-[18px] font-bold tracking-[-0.025em] text-[#161B26] cursor-text hover:opacity-75 transition-opacity px-2 whitespace-nowrap ${
+                    className={`orbit-pivot inline-flex items-center gap-1.5 font-display text-[18px] font-bold tracking-[-0.025em] px-2 whitespace-nowrap transition-opacity ${
+                      workout.isCardioOnlyMode
+                        ? 'text-[#F24E1E] cursor-default'
+                        : 'text-[var(--nf-ink)] cursor-text hover:opacity-75'
+                    } ${
                       enteringWorkout.key > 0
                         ? enteringWorkout.dir === 'next'
                           ? 'anim-workout-in-right'
@@ -509,7 +686,8 @@ export const WorkoutLoggerScreen: React.FC = () => {
                         : ''
                     }`}
                   >
-                    {workout.workoutName}
+                    {workout.isCardioOnlyMode && <Flame className="w-4 h-4 shrink-0" />}
+                    <span>{workout.workoutName}</span>
                   </button>
                 </div>
 
@@ -520,7 +698,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   aria-label="Próximo treino"
                   className={`w-7 h-7 rounded-full flex items-center justify-center transition-all z-10 ${
                     canCycleWorkouts
-                      ? 'text-[#161B26]/55 hover:text-[#F24E1E] hover:bg-black/[0.03] active:scale-85 cursor-pointer'
+                      ? 'text-[var(--nf-muted)] hover:text-[#F24E1E] hover:bg-[var(--nf-ink)]/[0.04] active:scale-85 cursor-pointer'
                       : 'opacity-0 pointer-events-none'
                   }`}
                 >
@@ -531,17 +709,23 @@ export const WorkoutLoggerScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* 3. PALCO CENTRAL — BOX SLIDE 3D ENTRE EXERCÍCIOS + REPS × CARGA / CARDIO + SÉRIE */}
-        <main className="box-stage relative flex flex-col items-center justify-center w-full -translate-y-2 overflow-visible">
+        {/* 3. PALCO CENTRAL — BOX SLIDE 3D + SWIPE LATERAL INTELIGENTE EM TODA A ÁREA */}
+        <main
+          onPointerDown={handleStagePointerDown}
+          onPointerMove={handleStagePointerMove}
+          onPointerUp={handleStagePointerUp}
+          onPointerCancel={handleStagePointerCancel}
+          className="box-stage relative flex flex-col items-center justify-center w-full -translate-y-2 overflow-visible touch-pan-y"
+        >
           {/* Box Fantasma saindo durante o Box Slide */}
           {exitingBox && (
             <div
               key={`box-out-${exitingBox.key}`}
-              className={`pointer-events-none absolute inset-x-1 py-5 px-2 rounded-3xl bg-white/75 shadow-[0_12px_32px_-8px_rgba(22,31,48,0.10)] ring-1 ring-black/[0.04] flex flex-col items-center justify-center ${
+              className={`pointer-events-none absolute inset-x-1 py-5 px-2 rounded-3xl bg-[var(--nf-surface-glass)] shadow-[0_12px_32px_-8px_rgba(22,31,48,0.16)] ring-1 ring-[var(--nf-ring)] flex flex-col items-center justify-center ${
                 exitingBox.dir === 'next' ? 'anim-box-out-left' : 'anim-box-out-right'
               }`}
             >
-              <div className="mb-7 font-display text-[25px] font-bold tracking-[-0.035em] text-[#141822]">
+              <div className="mb-7 font-display text-[25px] font-bold tracking-[-0.035em] text-[var(--nf-ink)]">
                 {exitingBox.name}
               </div>
               {exitingBox.type === 'cardio' ? (
@@ -574,7 +758,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   </div>
                 </div>
               )}
-              <span className="mt-9 inline-flex items-center px-4 py-1 rounded-full bg-[#ECEAE4] text-[#282D37] font-display text-[12.5px] font-semibold">
+              <span className="mt-9 inline-flex items-center px-4 py-1 rounded-full bg-[var(--nf-pill)] text-[var(--nf-pill-text)] font-display text-[12.5px] font-semibold">
                 Série {exitingBox.setNumber}
               </span>
             </div>
@@ -583,9 +767,14 @@ export const WorkoutLoggerScreen: React.FC = () => {
           {/* Box Ativo */}
           <div
             key={`box-in-${enteringBox.key}`}
+            style={
+              stageDragX !== 0
+                ? { transform: `translateX(${stageDragX}px)`, transition: 'none' }
+                : undefined
+            }
             className={`relative w-full flex flex-col items-center justify-center py-4 px-1 rounded-3xl transition-colors duration-300 ${
               exitingBox
-                ? 'bg-white/75 shadow-[0_12px_32px_-8px_rgba(22,31,48,0.10)] ring-1 ring-black/[0.04]'
+                ? 'bg-[var(--nf-surface-glass)] shadow-[0_12px_32px_-8px_rgba(22,31,48,0.16)] ring-1 ring-[var(--nf-ring)]'
                 : 'bg-transparent'
             } ${
               enteringBox.key > 0
@@ -596,15 +785,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
             }`}
           >
             {/* Nome do Exercício + Autocomplete PT-BR + Micro-dots */}
-            <div
-              onPointerDown={canCycleExercises && !isEditingExercise ? handleSwipeStart : undefined}
-              onPointerUp={
-                canCycleExercises && !isEditingExercise
-                  ? (e) => handleSwipeEnd(e, (s) => void handleCycleExercise(s))
-                  : undefined
-              }
-              className="relative mb-6 flex flex-col items-center justify-center w-full touch-pan-y z-30"
-            >
+            <div className="relative mb-6 flex flex-col items-center justify-center w-full z-30">
               <div className="min-h-[40px] flex items-center justify-center w-full">
                 {isEditingExercise ? (
                   <div className="relative w-full flex justify-center">
@@ -629,7 +810,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                       }}
                       autoFocus
                       placeholder="Digite o exercício"
-                      className="w-full max-w-[280px] text-center bg-transparent font-display text-[25px] font-bold tracking-[-0.03em] text-[#161B26] placeholder:font-semibold placeholder:text-[#161B26]/35 focus:outline-none border-b border-[#F24E1E]/50 pb-0.5"
+                      className="w-full max-w-[280px] text-center bg-transparent font-display text-[25px] font-bold tracking-[-0.03em] text-[var(--nf-ink)] placeholder:font-semibold placeholder:text-[var(--nf-ink)]/35 focus:outline-none border-b border-[#F24E1E]/50 pb-0.5"
                     />
                     <ExerciseAutocompletePopover
                       results={searchResults}
@@ -648,7 +829,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                       setExerciseDraft('');
                       setIsEditingExercise(true);
                     }}
-                    className="font-display text-[27px] font-semibold tracking-[-0.03em] text-[#161B26] opacity-35 hover:opacity-55 transition-opacity cursor-text"
+                    className="font-display text-[27px] font-semibold tracking-[-0.03em] text-[var(--nf-ink)] opacity-35 hover:opacity-55 transition-opacity cursor-text"
                   >
                     Digite o exercício
                   </button>
@@ -656,12 +837,13 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   <div className="inline-grid grid-cols-[32px_auto_32px] items-center justify-items-center gap-1 max-w-full">
                     <button
                       type="button"
+                      data-no-swipe="true"
                       disabled={!canCycleExercises}
                       onClick={() => void handleCycleExercise(-1)}
                       aria-label="Exercício anterior da fila"
                       className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
                         canCycleExercises
-                          ? 'text-[#161B26]/50 hover:text-[#F24E1E] hover:bg-black/[0.03] active:scale-85 cursor-pointer'
+                          ? 'text-[var(--nf-muted)] hover:text-[#F24E1E] hover:bg-[var(--nf-ink)]/[0.04] active:scale-85 cursor-pointer'
                           : 'opacity-0 pointer-events-none'
                       }`}
                     >
@@ -673,7 +855,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                         setExerciseDraft(workout.exerciseName);
                         setIsEditingExercise(true);
                       }}
-                      className={`font-display font-bold tracking-[-0.035em] text-[#141822] leading-[1.15] text-center cursor-text hover:opacity-80 transition-opacity max-w-[258px] line-clamp-2 ${
+                      className={`font-display font-bold tracking-[-0.035em] text-[var(--nf-ink)] leading-[1.15] text-center cursor-text hover:opacity-80 transition-opacity max-w-[258px] line-clamp-2 ${
                         workout.exerciseName.length > 20 ? 'text-[20.5px]' : 'text-[25px]'
                       }`}
                     >
@@ -681,12 +863,13 @@ export const WorkoutLoggerScreen: React.FC = () => {
                     </button>
                     <button
                       type="button"
+                      data-no-swipe="true"
                       disabled={!canCycleExercises}
                       onClick={() => void handleCycleExercise(1)}
                       aria-label="Próximo exercício da fila"
                       className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
                         canCycleExercises
-                          ? 'text-[#161B26]/50 hover:text-[#F24E1E] hover:bg-black/[0.03] active:scale-85 cursor-pointer'
+                          ? 'text-[var(--nf-muted)] hover:text-[#F24E1E] hover:bg-[var(--nf-ink)]/[0.04] active:scale-85 cursor-pointer'
                           : 'opacity-0 pointer-events-none'
                       }`}
                     >
@@ -698,7 +881,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
 
               {/* Micro-dots discretos da fila de exercícios */}
               {canCycleExercises && (
-                <div className="mt-2 flex items-center justify-center gap-1.5">
+                <div className="mt-2 flex items-center justify-center gap-1.5" data-no-swipe="true">
                   {templateItems.map((item, idx) => (
                     <button
                       key={`${item.userExerciseId}-${idx}`}
@@ -714,7 +897,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                       className={`h-[4px] rounded-full transition-all duration-300 cursor-pointer ${
                         idx === workout.activeTemplateItemIndex
                           ? 'w-4 bg-[#F24E1E]'
-                          : 'w-[4px] bg-[#161B26]/15 hover:bg-[#161B26]/35'
+                          : 'w-[4px] bg-[var(--nf-ink)]/18 hover:bg-[var(--nf-ink)]/38'
                       }`}
                     />
                   ))}
@@ -726,7 +909,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
             {floatingEcho && (
               <div
                 key={floatingEcho.key}
-                className="anim-echo-float pointer-events-none absolute top-[44%] left-1/2 z-20 px-3 py-1 rounded-full bg-[#F24E1E]/14 text-[#F24E1E] font-numeric text-xs font-bold tracking-tight whitespace-nowrap"
+                className="anim-echo-float pointer-events-none absolute top-[44%] left-1/2 z-20 px-3 py-1 rounded-full bg-[#F24E1E]/16 text-[#F24E1E] font-numeric text-xs font-bold tracking-tight whitespace-nowrap"
               >
                 ✓ {floatingEcho.text}
               </div>
@@ -762,7 +945,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   />
 
                   <div
-                    className={`mt-[58px] flex items-center justify-center text-[#1D2129] transition-opacity duration-200 ${
+                    className={`mt-[58px] flex items-center justify-center text-[var(--nf-ink)] transition-opacity duration-200 ${
                       workout.isRepsInherited && workout.isWeightInherited
                         ? 'opacity-50'
                         : 'opacity-85'
@@ -817,6 +1000,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
 
               <button
                 type="button"
+                data-no-swipe="true"
                 key={heroSetAnim ? `pill-hero-${heroSetAnim.key}` : 'pill-idle'}
                 onClick={() => {
                   if (workout.canStepBackSet) {
@@ -825,18 +1009,16 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   }
                 }}
                 title={
-                  workout.canStepBackSet
-                    ? 'Toque para voltar 1 série e editar'
-                    : undefined
+                  workout.canStepBackSet ? 'Toque para voltar 1 série e editar' : undefined
                 }
                 className={`relative inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-display text-[13px] font-semibold tracking-[0.01em] transition-all ${
                   workout.editingSetLogId
-                    ? 'bg-[#F24E1E]/12 text-[#F24E1E] ring-1 ring-[#F24E1E]/35 active:scale-95 cursor-pointer'
+                    ? 'bg-[#F24E1E]/14 text-[#F24E1E] ring-1 ring-[#F24E1E]/40 active:scale-95 cursor-pointer'
                     : isExtraSetActive
-                    ? 'bg-[#161F30] text-white active:scale-95 cursor-pointer'
+                    ? 'bg-[var(--nf-ink)] text-[var(--nf-canvas)] active:scale-95 cursor-pointer'
                     : workout.canStepBackSet
-                    ? 'bg-[#ECEAE4] text-[#282D37] hover:bg-[#E4E1D9] active:scale-95 cursor-pointer'
-                    : 'bg-[#ECEAE4] text-[#282D37] cursor-default'
+                    ? 'bg-[var(--nf-pill)] text-[var(--nf-pill-text)] hover:bg-[var(--nf-pill-hover)] active:scale-95 cursor-pointer'
+                    : 'bg-[var(--nf-pill)] text-[var(--nf-pill-text)] cursor-default'
                 } ${heroSetAnim ? 'anim-pill-hero' : ''}`}
               >
                 <span>
@@ -869,7 +1051,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                 {workout.exerciseType !== 'cardio' && workout.targetSets && (
                   <span
                     className={`font-numeric text-[11.5px] ${
-                      isExtraSetActive ? 'text-[#FF855E]' : 'opacity-45'
+                      isExtraSetActive ? 'text-[#F24E1E]' : 'opacity-45'
                     }`}
                   >
                     /{workout.targetSets}
@@ -878,7 +1060,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                 {isExtraSetActive && (
                   <>
                     <span className="opacity-40">·</span>
-                    <span className="text-[#FF855E] text-[11.5px] font-bold">Extra</span>
+                    <span className="text-[#F24E1E] text-[11.5px] font-bold">Extra</span>
                   </>
                 )}
                 {workout.isSubSetContinuation && (
@@ -904,11 +1086,12 @@ export const WorkoutLoggerScreen: React.FC = () => {
               {hasArmedNote && (
                 <button
                   type="button"
+                  data-no-swipe="true"
                   onClick={() => {
                     setNotesDraft(workout.setNotes);
                     setIsNotesEditorOpen(true);
                   }}
-                  className="mt-2 inline-flex items-center gap-1.5 max-w-[260px] text-[11.5px] font-medium text-[#5A5E66] hover:text-[#161F30] transition-colors cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-1.5 max-w-[260px] text-[11.5px] font-medium text-[var(--nf-muted)] hover:text-[var(--nf-ink)] transition-colors cursor-pointer"
                 >
                   <StickyNote className="w-3 h-3 text-[#F24E1E] shrink-0" />
                   <span className="truncate italic">&ldquo;{workout.setNotes.trim()}&rdquo;</span>
@@ -918,16 +1101,20 @@ export const WorkoutLoggerScreen: React.FC = () => {
               {workout.editingSetLogId ? (
                 <button
                   type="button"
+                  data-no-swipe="true"
                   onClick={() => void workout.cancelEditSet()}
-                  className="mt-1.5 text-[11px] font-semibold text-[#8A8E96] hover:text-[#161F30] transition-colors cursor-pointer"
+                  className="mt-1.5 text-[11px] font-semibold text-[var(--nf-subtle)] hover:text-[var(--nf-ink)] transition-colors cursor-pointer"
                 >
                   Cancelar edição
                 </button>
-              ) : workout.exerciseType === 'cardio' && templateItems.length > 0 ? (
+              ) : workout.exerciseType === 'cardio' &&
+                !workout.isCardioOnlyMode &&
+                templateItems.length > 0 ? (
                 <button
                   type="button"
+                  data-no-swipe="true"
                   onClick={() => void handleSkipCurrentExercise()}
-                  className="mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#8A8E96] hover:text-[#F24E1E] active:scale-95 transition-all cursor-pointer"
+                  className="mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--nf-subtle)] hover:text-[#F24E1E] active:scale-95 transition-all cursor-pointer"
                 >
                   <SkipForward className="w-3.5 h-3.5" />
                   <span>
@@ -936,13 +1123,15 @@ export const WorkoutLoggerScreen: React.FC = () => {
                       : 'Pular cardio'}
                   </span>
                 </button>
-              ) : isLastItemInWorkout &&
+              ) : !workout.isCardioOnlyMode &&
+                isLastItemInWorkout &&
                 workout.setNumber === 1 &&
                 workout.loggedCountToday > 0 ? (
                 <button
                   type="button"
+                  data-no-swipe="true"
                   onClick={() => void handleSkipCurrentExercise()}
-                  className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#9A9DA6] hover:text-[#F24E1E] active:scale-95 transition-all cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[var(--nf-subtle)] hover:text-[#F24E1E] active:scale-95 transition-all cursor-pointer"
                 >
                   <SkipForward className="w-3 h-3" />
                   <span>Pular e concluir</span>
@@ -952,9 +1141,9 @@ export const WorkoutLoggerScreen: React.FC = () => {
           </div>
         </main>
 
-        {/* Pílula ultra-discreta de Desfazer após registrar série (Sem cronômetro!) */}
+        {/* Pílula ultra-discreta de Desfazer após registrar série */}
         {showUndoPill && workout.lastUndo && (
-          <div className="anim-undo-in absolute bottom-[86px] left-1/2 z-20 flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#161F30]/92 text-white text-xs shadow-lg whitespace-nowrap">
+          <div className="anim-undo-in absolute bottom-[86px] left-1/2 z-20 flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#161F30]/95 dark:bg-[#1E273B]/95 text-white text-xs shadow-lg ring-1 ring-white/10 whitespace-nowrap">
             <span className="opacity-85">
               Série {workout.lastUndo.setNumber} ({workout.lastUndo.summary})
             </span>
@@ -973,10 +1162,10 @@ export const WorkoutLoggerScreen: React.FC = () => {
           {showTechMenu && (
             <>
               <div className="fixed inset-0 z-20" onClick={() => setShowTechMenu(false)} />
-              <div className="anim-popover absolute bottom-17 left-0 w-56 rounded-2xl bg-white shadow-[0_12px_30px_-6px_rgba(16,20,30,0.16)] ring-1 ring-black/[0.06] p-1.5 z-30">
+              <div className="anim-popover absolute bottom-17 left-0 w-56 rounded-2xl bg-[var(--nf-surface)] shadow-[0_12px_30px_-6px_rgba(16,20,30,0.24)] ring-1 ring-[var(--nf-ring)] p-1.5 z-30">
                 {workout.exerciseType !== 'cardio' && (
                   <>
-                    <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                    <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--nf-subtle)]">
                       Técnica da Série
                     </div>
                     {TECHNIQUE_OPTIONS.map((opt) => (
@@ -989,8 +1178,8 @@ export const WorkoutLoggerScreen: React.FC = () => {
                         }}
                         className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
                           workout.technique === opt.id
-                            ? 'bg-[#F24E1E]/10 text-[#F24E1E]'
-                            : 'text-[#1E222A] hover:bg-neutral-100'
+                            ? 'bg-[#F24E1E]/12 text-[#F24E1E]'
+                            : 'text-[var(--nf-ink)] hover:bg-[var(--nf-pill)]/60'
                         }`}
                       >
                         <span>{opt.label}</span>
@@ -999,7 +1188,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                         )}
                       </button>
                     ))}
-                    <div className="my-1 border-t border-black/[0.06]" />
+                    <div className="my-1 border-t border-[var(--nf-hairline)]" />
                   </>
                 )}
 
@@ -1012,8 +1201,8 @@ export const WorkoutLoggerScreen: React.FC = () => {
                   }}
                   className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
                     hasArmedNote
-                      ? 'bg-[#F24E1E]/10 text-[#F24E1E]'
-                      : 'text-[#161F30] hover:bg-neutral-100'
+                      ? 'bg-[#F24E1E]/12 text-[#F24E1E]'
+                      : 'text-[var(--nf-ink)] hover:bg-[var(--nf-pill)]/60'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2">
@@ -1031,13 +1220,13 @@ export const WorkoutLoggerScreen: React.FC = () => {
               type="button"
               onClick={() => setShowTechMenu((prev) => !prev)}
               aria-label="Técnicas de Intensidade"
-              className="relative w-[54px] h-[54px] rounded-[18px] bg-gradient-to-b from-white to-[#F2EFE8] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.12),0_2px_4px_rgba(20,24,33,0.04)] ring-1 ring-black/[0.06] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+              className="relative w-[54px] h-[54px] rounded-[18px] bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
             >
               <AdvancedPlatesIcon className="w-10 h-10" />
               {(workout.technique !== 'normal' || workout.isSubSetContinuation || hasArmedNote) && (
                 <span
                   key={`tech-${workout.technique}-${workout.isSubSetContinuation}-${hasArmedNote}`}
-                  className="anim-badge-pop absolute -top-1.5 -right-1.5 w-[18px] h-[18px] rounded-full bg-[#F24E1E] ring-2 ring-[#FAF9F5] text-white flex items-center justify-center shadow-xs"
+                  className="anim-badge-pop absolute -top-1.5 -right-1.5 w-[18px] h-[18px] rounded-full bg-[#F24E1E] ring-2 ring-[var(--nf-canvas)] text-white flex items-center justify-center shadow-xs"
                 >
                   <svg viewBox="0 0 12 12" className="w-2.5 h-2.5" fill="currentColor">
                     <path d="M7.2 1L2.8 6.5H6L4.8 11L9.2 5.5H6L7.2 1Z" />
@@ -1048,7 +1237,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
           </div>
 
           {/* Centro: Assinatura Notrofia */}
-          <span className="justify-self-center font-display text-[15px] font-bold tracking-[-0.03em] text-[#B3B0A8] select-none">
+          <span className="justify-self-center font-display text-[15px] font-bold tracking-[-0.03em] text-[var(--nf-faint)] select-none">
             Notrofia
           </span>
 
@@ -1072,7 +1261,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
               onClick={handleCtaClick}
               className={`relative overflow-hidden whitespace-nowrap min-w-[120px] px-3.5 py-2.5 rounded-[13px] text-white font-display font-semibold text-[13px] tracking-[-0.01em] active:scale-[0.94] transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 select-none ${
                 ctaConfirmedLabel
-                  ? 'bg-[#161F30] shadow-[0_8px_18px_-4px_rgba(22,31,48,0.35)]'
+                  ? 'bg-[#161F30] dark:bg-[#232F4A] shadow-[0_8px_18px_-4px_rgba(22,31,48,0.35)]'
                   : 'bg-gradient-to-b from-[#F85A28] to-[#EB4615] hover:brightness-105 shadow-[0_8px_18px_-4px_rgba(242,78,30,0.42),inset_0_1px_0_rgba(255,255,255,0.22)]'
               }`}
             >
@@ -1119,24 +1308,22 @@ export const WorkoutLoggerScreen: React.FC = () => {
         </footer>
       </div>
 
-      {/* Mini-sheet Editorial de Observação da Série (posicionado acima do teclado no iPhone) */}
+      {/* Mini-sheet Editorial de Observação da Série */}
       {isNotesEditorOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start pt-20 sm:items-center sm:pt-0 justify-center px-5 bg-[#161F30]/35 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-start pt-20 sm:items-center sm:pt-0 justify-center px-5 bg-[var(--nf-overlay)] backdrop-blur-[2px]"
           onClick={() => setIsNotesEditorOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="anim-popover w-full max-w-[360px] rounded-[28px] bg-[#FAF9F5] text-[#161B26] shadow-2xl ring-1 ring-black/[0.06] p-5 space-y-4"
+            className="anim-popover w-full max-w-[360px] rounded-[28px] bg-[var(--nf-canvas)] text-[var(--nf-ink-strong)] shadow-2xl ring-1 ring-[var(--nf-ring)] p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#F24E1E]">
-                  {workout.exerciseType === 'cardio'
-                    ? 'Cardio'
-                    : `Série ${workout.setNumber}`}
+                  {workout.exerciseType === 'cardio' ? 'Cardio' : `Série ${workout.setNumber}`}
                 </div>
-                <h3 className="font-display text-[15.5px] font-bold text-[#161F30]">
+                <h3 className="font-display text-[15.5px] font-bold text-[var(--nf-ink)]">
                   Observação da série
                 </h3>
               </div>
@@ -1144,7 +1331,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                 type="button"
                 onClick={() => setIsNotesEditorOpen(false)}
                 aria-label="Fechar observação"
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[#161F30]/60 hover:text-[#161F30] cursor-pointer"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--nf-muted)] hover:text-[var(--nf-ink)] cursor-pointer"
               >
                 <X className="w-4 h-4 stroke-[2.4]" />
               </button>
@@ -1156,7 +1343,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
               rows={3}
               autoFocus
               placeholder="Ex: isometria 2s no pico, myo-reps, pegada neutra, unilateral..."
-              className="w-full resize-none bg-[#F1EFE9] rounded-2xl p-3.5 text-[13.5px] leading-relaxed text-[#161F30] placeholder:text-[#161F30]/35 focus:outline-none focus:ring-2 focus:ring-[#F24E1E]/35"
+              className="w-full resize-none bg-[var(--nf-input)] rounded-2xl p-3.5 text-[13.5px] leading-relaxed text-[var(--nf-ink)] placeholder:text-[var(--nf-ink)]/35 focus:outline-none focus:ring-2 focus:ring-[#F24E1E]/35"
             />
 
             <div className="flex items-center justify-between gap-2">
@@ -1168,7 +1355,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
                     workout.setSetNotes('');
                     setIsNotesEditorOpen(false);
                   }}
-                  className="px-3 py-2.5 text-xs font-semibold text-[#8A8E96] hover:text-red-600 cursor-pointer"
+                  className="px-3 py-2.5 text-xs font-semibold text-[var(--nf-subtle)] hover:text-red-500 cursor-pointer"
                 >
                   Limpar
                 </button>
@@ -1204,11 +1391,12 @@ export const WorkoutLoggerScreen: React.FC = () => {
       {/* Modal Importador de Planilha & Histórico (DSL / XLSX / JSON / Prompt IA) */}
       <PlanImporterModal
         isOpen={isImporterOpen}
+        initialTab={importerInitialTab}
         onClose={() => setIsImporterOpen(false)}
         onImported={workout.reloadFromDatabase}
       />
 
-      {/* Dashboard Completo: Progresso + Histórico + Ajustes/Editor de Rotina */}
+      {/* Dashboard Completo: Relatórios + Histórico + Ajustes/Editor de Rotina */}
       <LogsDashboardModal
         isOpen={isDashboardOpen}
         onClose={() => setIsDashboardOpen(false)}

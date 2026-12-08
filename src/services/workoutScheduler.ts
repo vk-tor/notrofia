@@ -112,10 +112,10 @@ export async function resolveTodayWorkout(
   if (!chosenTemplate) {
     let lastId = settings?.lastCompletedTemplateId;
 
-    // Se ainda não há ponteiro salvo (ex: histórico importado), deduz da sessão passada mais recente
+    // Se ainda não há ponteiro salvo (ex: histórico importado), deduz da sessão passada mais recente (ignorando Só Cardio)
     if (!lastId) {
       const pastSessions = (await db.workoutSessions.toArray())
-        .filter((s) => s.date < todayISO)
+        .filter((s) => s.date < todayISO && !s.isCardioOnly)
         .sort((a, b) => b.date.localeCompare(a.date) || b.lastActivityAt - a.lastActivityAt);
       const latest = pastSessions[0];
       if (latest) {

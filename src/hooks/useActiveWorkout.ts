@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { db } from '../db/database';
 import { ensureSeeded } from '../db/seed';
 import { reconcilePastSessions } from '../services/sessionReconciler';
+import { computeStreakSummary, type StreakSummary } from '../services/streakEngine';
 import {
   buildInitialCursorForTemplate,
   getOrCreateUserExercise,
@@ -74,8 +75,15 @@ export function useActiveWorkout() {
   // Templates & Sessão do dia
   const [templates, setTemplates] = useState<WorkoutTemplate[]>([]);
   const [activeTemplate, setActiveTemplate] = useState<WorkoutTemplate | null>(null);
+  const [isCardioOnlyMode, setIsCardioOnlyMode] = useState<boolean>(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [loggedCountToday, setLoggedCountToday] = useState<number>(0);
+
+  // Streak do usuário
+  const [streakSummary, setStreakSummary] = useState<StreakSummary | null>(null);
+  const [streakJustIgnited, setStreakJustIgnited] = useState<boolean>(false);
+  const prevTrainedTodayRef = useRef<boolean | null>(null);
+  const streakIgniteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Campos visíveis na Tela Principal
   const [workoutName, setWorkoutNameState] = useState('');
@@ -164,6 +172,22 @@ export function useActiveWorkout() {
     []
   );
 
+  // Atualiza o resumo da streak e detecta ignição na 1ª série/cardio do dia
+  const refreshStreak = useCallback(async (allowIgnition = true) => {
+    const summary = await computeStreakSummary();
+    const wasTrained = prevTrainedTodayRef.current;
+    prevTrainedTodayRef.current = summary.trainedToday;
+    setStreakSummary(summary);
+
+    if (allowIgnition && wasTrained === false && summary.trainedToday) {
+      setStreakJustIgnited(true);
+      if (streakIgniteTimerRef.current) clearTimeout(streakIgniteTimerRef.current);
+      streakIgniteTimerRef.current = setTimeout(() => {
+        setStreakJustIgnited(false);
+      }, 1500);
+    }
+  }, []);
+
   // Carrega / Recarrega tudo do IndexedDB
   const reloadFromDatabase = useCallback(async () => {
     await ensureSeeded();
@@ -180,11 +204,25 @@ export function useActiveWorkout() {
       const sess = startup.session;
       setSessionId(sess.id);
       setWorkoutNameState(sess.workoutName);
+      setIsCardioOnlyMode(Boolean(sess.isCardioOnly));
 
       const todayLogs = await db.setLogs.where('sessionId').equals(sess.id).toArray();
       setLoggedCountToday(todayLogs.length);
 
-      if (sess.activeCursor && sess.activeCursor.currentExerciseName) {
+      if (sess.isCardioOnly && !sess.activeCursor) {
+        const recentCardio =
+          (await db.userExercises.where('type').equals('cardio').reverse().first()) || null;
+        setActiveTemplateItemIndex(0);
+        setActiveUserExerciseId(recentCardio?.id || '');
+        setExerciseNameState(recentCardio?.customName || 'Esteira');
+        setExerciseType('cardio');
+        setSetNumber(todayLogs.length + 1);
+        setTargetSets(1);
+        setIsSubSetContinuation(false);
+        setContinuationTechnique(null);
+        setParentSetIdForContinuation(undefined);
+        hydrateMetricsFromUserExercise(recentCardio, 'cardio', 'kg', 25);
+      } else if (sess.activeCursor && sess.activeCursor.currentExerciseName) {
         const cur = sess.activeCursor;
         // Se o template foi editado em Ajustes, garante índice e targetSets atualizados
         const matchedItem = startup.activeTemplate?.items.find(
@@ -237,6 +275,7 @@ export function useActiveWorkout() {
       }
     } else if (startup.activeTemplate) {
       setSessionId(null);
+      setIsCardioOnlyMode(false);
       setLoggedCountToday(0);
       setWorkoutNameState(startup.activeTemplate.name);
       const { cursor, userExercise } = await buildInitialCursorForTemplate(
@@ -260,6 +299,7 @@ export function useActiveWorkout() {
     } else {
       // Modo A — Primeiro Uso Vazio
       setSessionId(null);
+      setIsCardioOnlyMode(false);
       setLoggedCountToday(0);
       setWorkoutNameState('');
       setExerciseNameState('');
@@ -281,9 +321,10 @@ export function useActiveWorkout() {
       setParentSetIdForContinuation(undefined);
     }
 
+    await refreshStreak(false);
     setIsReady(true);
     loadedDateRef.current = formatLocalDateISO();
-  }, [hydrateMetricsFromUserExercise]);
+  }, [hydrateMetricsFromUserExercise, refreshStreak]);
 
   useEffect(() => {
     void reloadFromDatabase();
@@ -373,6 +414,7 @@ export function useActiveWorkout() {
       if (templates.length === 0) return;
       const safeIdx = ((newTemplateIdx % templates.length) + templates.length) % templates.length;
       const tpl = templates[safeIdx];
+      setIsCardioOnlyMode(false);
       setActiveTemplate(tpl);
       setWorkoutNameState(tpl.name);
 
@@ -380,6 +422,7 @@ export function useActiveWorkout() {
         await db.workoutSessions.update(sessionIdRef.current, {
           templateId: tpl.id,
           workoutName: tpl.name,
+          isCardioOnly: false,
           plannedExerciseIds: tpl.items.map((i) => i.userExerciseId),
         });
       }
@@ -388,6 +431,49 @@ export function useActiveWorkout() {
     },
     [templates, loadTemplateItem]
   );
+
+  // Ativa o modo excepcional "Só Cardio" (mantém streak sem avançar o ciclo de musculação)
+  const enterCardioOnlyMode = useCallback(async () => {
+    setIsCardioOnlyMode(true);
+    setActiveTemplate(null);
+    setWorkoutNameState('Só Cardio');
+    setEditingSetLogId(null);
+    setEditingFrontierSetNumber(null);
+    setTechnique('normal');
+    setSetNotes('');
+    setIsSubSetContinuation(false);
+    setContinuationTechnique(null);
+    setParentSetIdForContinuation(undefined);
+
+    const cardioExs = await db.userExercises.where('type').equals('cardio').toArray();
+    const recentCardio =
+      cardioExs.sort((a, b) => b.updatedAt - a.updatedAt)[0] ||
+      (await getOrCreateUserExercise('Esteira', { type: 'cardio', weightUnit: 'kg' }));
+
+    let nextSetNum = 1;
+    if (sessionIdRef.current) {
+      const existingCardioLogs = await db.setLogs
+        .where('[sessionId+userExerciseId]')
+        .equals([sessionIdRef.current, recentCardio.id])
+        .toArray();
+      nextSetNum = existingCardioLogs.length + 1;
+
+      await db.workoutSessions.update(sessionIdRef.current, {
+        templateId: undefined,
+        workoutName: 'Só Cardio',
+        isCardioOnly: true,
+        plannedExerciseIds: [],
+      });
+    }
+
+    setActiveTemplateItemIndex(0);
+    setActiveUserExerciseId(recentCardio.id);
+    setExerciseNameState(recentCardio.customName);
+    setExerciseType('cardio');
+    setTargetSets(1);
+    setSetNumber(nextSetNum);
+    hydrateMetricsFromUserExercise(recentCardio, 'cardio', 'kg', recentCardio.lastDurationMin || 25);
+  }, [hydrateMetricsFromUserExercise]);
 
   // Edita nome do treino livremente
   const setWorkoutName = useCallback(
@@ -743,12 +829,14 @@ export function useActiveWorkout() {
           date: todayISO,
           startedAt: now,
           lastActivityAt: now,
-          templateId: activeTemplate?.id,
-          workoutName: cleanWorkoutName,
+          templateId: isCardioOnlyMode ? undefined : activeTemplate?.id,
+          workoutName: isCardioOnlyMode ? 'Só Cardio' : cleanWorkoutName,
+          isCardioOnly: isCardioOnlyMode || undefined,
           status: 'in_progress',
-          plannedExerciseIds: activeTemplate
-            ? activeTemplate.items.map((it) => it.userExerciseId)
-            : [],
+          plannedExerciseIds:
+            !isCardioOnlyMode && activeTemplate
+              ? activeTemplate.items.map((it) => it.userExerciseId)
+              : [],
           completedExerciseIds: [userEx.id],
           skippedExerciseIds: [],
           totalVolumeKg: 0,
@@ -849,6 +937,7 @@ export function useActiveWorkout() {
       }
 
       setLoggedCountToday((c) => c + 1);
+      await refreshStreak(true);
 
       setLastUndo({
         setLogId: newSetLog.id,
@@ -950,6 +1039,29 @@ export function useActiveWorkout() {
         };
       }
 
+      // 7b. Modo Excepcional "Só Cardio" -> Conclui mantendo streak e abre comparativo/compartilhamento (sem avançar ciclo)
+      if (isCardioOnlyMode) {
+        await db.workoutSessions.update(sid, {
+          status: 'full',
+          isCardioOnly: true,
+          completedAt: now,
+          lastActivityAt: now,
+        });
+        const nextSet = setNumber + 1;
+        setSetNumber(nextSet);
+        setIsRepsInherited(true);
+        setIsWeightInherited(true);
+
+        return {
+          loggedSet: newSetLog,
+          summary,
+          fromSetNumber: setNumber,
+          toSetNumber: nextSet,
+          retainedForContinuation: false,
+          completedSessionId: sid,
+        };
+      }
+
       // 8. Verifica se atingiu o alvo de séries deste exercício
       const effectiveTarget = targetSets ?? (isCardio ? 1 : undefined);
       const reachedExerciseTarget =
@@ -1047,8 +1159,10 @@ export function useActiveWorkout() {
       targetSets,
       editingSetLogId,
       editingFrontierSetNumber,
+      isCardioOnlyMode,
       hydrateMetricsFromUserExercise,
       persistCursor,
+      refreshStreak,
     ]
   );
 
@@ -1108,13 +1222,14 @@ export function useActiveWorkout() {
         }
       }
 
+      await refreshStreak(false);
       if (activeTemplate.items.length > 1) {
         return { nextTemplateItemIndex: 0 };
       }
     }
 
     return null;
-  }, [activeTemplate, activeTemplateItemIndex, activeUserExerciseId]);
+  }, [activeTemplate, activeTemplateItemIndex, activeUserExerciseId, refreshStreak]);
 
   // Desfaz a última série diretamente no IndexedDB
   const undoLastSet = useCallback(async () => {
@@ -1161,7 +1276,8 @@ export function useActiveWorkout() {
     setIsRepsInherited(false);
     setIsWeightInherited(false);
     setLastUndo(null);
-  }, [lastUndo]);
+    await refreshStreak(false);
+  }, [lastUndo, refreshStreak]);
 
   const canStepBackSet =
     Boolean(sessionId) && !isSubSetContinuation && (setNumber > 1 || Boolean(editingSetLogId));
@@ -1171,6 +1287,9 @@ export function useActiveWorkout() {
     templates,
     activeTemplate,
     activeTemplateItemIndex,
+    isCardioOnlyMode,
+    streakSummary,
+    streakJustIgnited,
     workoutName,
     exerciseName,
     exerciseType,
@@ -1198,6 +1317,7 @@ export function useActiveWorkout() {
     commitFreeExerciseName,
     selectExerciseFromSuggestion,
     selectTemplateByIndex,
+    enterCardioOnlyMode,
     loadTemplateItem,
     toggleWeightUnit,
     setReps,

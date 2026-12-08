@@ -20,18 +20,20 @@ export async function reconcilePastSessions(todayISO: string = formatLocalDateIS
     .filter((s) => s.date < todayISO)
     .sort((a, b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt);
 
-  // 1. Finaliza sessões abertas ('in_progress') e também garante aprendizado de sessões livres passadas sem templateId
+  // 1. Finaliza sessões abertas ('in_progress') e garante aprendizado de sessões livres passadas (exceto Só Cardio)
   const sessionsToReconcile = pastSessions.filter(
-    (s) => s.status === 'in_progress' || (!s.templateId && s.workoutName.trim().length > 0)
+    (s) =>
+      s.status === 'in_progress' ||
+      (!s.isCardioOnly && !s.templateId && s.workoutName.trim().length > 0)
   );
 
   for (const session of sessionsToReconcile) {
     await finalizeSession(session);
   }
 
-  // 2. Garante que lastCompletedTemplateId esteja sempre sincronizado com a sessão passada mais recente
+  // 2. Garante que lastCompletedTemplateId esteja sempre sincronizado com a última sessão de musculação (nunca Só Cardio!)
   const refreshedPast = (await db.workoutSessions.toArray())
-    .filter((s) => s.date < todayISO && Boolean(s.templateId))
+    .filter((s) => s.date < todayISO && !s.isCardioOnly && Boolean(s.templateId))
     .sort((a, b) => b.date.localeCompare(a.date) || b.lastActivityAt - a.lastActivityAt);
 
   const latestPast = refreshedPast[0];
@@ -67,7 +69,9 @@ export async function finalizeSession(session: WorkoutSession): Promise<void> {
   let templateId = session.templateId;
 
   // Se a sessão veio de um template, audita skippedExerciseIds
-  if (templateId) {
+  if (session.isCardioOnly) {
+    plannedExerciseIds = [];
+  } else if (templateId) {
     const tpl = await db.workoutTemplates.get(templateId);
     if (tpl && plannedExerciseIds.length === 0) {
       plannedExerciseIds = tpl.items.map((it) => it.userExerciseId);
@@ -82,7 +86,9 @@ export async function finalizeSession(session: WorkoutSession): Promise<void> {
   const skippedExerciseIds = plannedExerciseIds.filter((id) => !completedSet.has(id));
 
   let status: SessionCompletionStatus;
-  if (plannedExerciseIds.length === 0) {
+  if (session.isCardioOnly) {
+    status = 'full';
+  } else if (plannedExerciseIds.length === 0) {
     status = 'free';
   } else if (skippedExerciseIds.length === 0) {
     status = 'full';
@@ -105,9 +111,9 @@ export async function finalizeSession(session: WorkoutSession): Promise<void> {
     activeCursor: undefined,
   });
 
-  // Atualiza ponteiro do último treino concluído nas configurações
+  // Atualiza ponteiro do último treino concluído (Sessões Só Cardio preservam o ciclo sem avançá-lo!)
   const settings = await db.userSettings.get('default');
-  if (settings) {
+  if (settings && !session.isCardioOnly) {
     const isNewer =
       !settings.lastCompletedSessionDate || session.date >= settings.lastCompletedSessionDate;
     await db.userSettings.update('default', {
@@ -116,6 +122,8 @@ export async function finalizeSession(session: WorkoutSession): Promise<void> {
       lastCompletedSessionDate: isNewer ? session.date : settings.lastCompletedSessionDate,
       activeSessionId: settings.activeSessionId === session.id ? undefined : settings.activeSessionId,
     });
+  } else if (settings && settings.activeSessionId === session.id) {
+    await db.userSettings.update('default', { activeSessionId: undefined });
   }
 }
 

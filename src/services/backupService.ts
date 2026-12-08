@@ -225,7 +225,8 @@ export async function seedRealisticDemoHistory(): Promise<void> {
   const planCycle = [tplPush, tplPull, tplLegs];
 
   // Gera 12 sessões passadas ao longo das últimas 4 semanas com progressão real de carga
-  const offsets = [27, 25, 23, 20, 18, 16, 13, 11, 9, 6, 4, 2];
+  // terminando ontem (1 dia atrás) + 1 sessão excepcional de Só Cardio há 2 dias para demonstrar streak contínua!
+  const offsets = [26, 24, 22, 19, 17, 15, 12, 10, 8, 5, 3, 1];
 
   offsets.forEach((daysAgo, sIdx) => {
     const dt = new Date(today);
@@ -316,6 +317,42 @@ export async function seedRealisticDemoHistory(): Promise<void> {
       totalCardioMin: sessionCardio,
     });
   });
+
+  // Sessão excepcional de "Só Cardio" há 2 dias (para testar calendário, histórico e streak justa)
+  const cardioDay = new Date(today);
+  cardioDay.setDate(today.getDate() - 2);
+  const cardioDateISO = formatLocalDateISO(cardioDay);
+  const cardioSessId = generateId();
+  const cardioTs = cardioDay.getTime();
+  sessions.push({
+    id: cardioSessId,
+    date: cardioDateISO,
+    startedAt: cardioTs,
+    lastActivityAt: cardioTs + 1500000,
+    completedAt: cardioTs + 1500000,
+    workoutName: 'Só Cardio',
+    isCardioOnly: true,
+    status: 'full',
+    plannedExerciseIds: [],
+    completedExerciseIds: [exEsteira.id],
+    skippedExerciseIds: [],
+    totalVolumeKg: 0,
+    totalCardioMin: 25,
+  });
+  setLogs.push({
+    id: generateId(),
+    sessionId: cardioSessId,
+    date: cardioDateISO,
+    userExerciseId: exEsteira.id,
+    exerciseNameSnapshot: exEsteira.customName,
+    setNumber: 1,
+    type: 'cardio',
+    durationMin: 25,
+    distanceKm: 2.8,
+    intensity: 'Moderada',
+    createdAt: cardioTs + 60000,
+  });
+  sessions.sort((a, b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt);
 
   await db.transaction(
     'rw',
