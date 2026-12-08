@@ -1,6 +1,18 @@
 import React, { useRef, useState } from 'react';
-import { Download, Upload, Trash2, Dumbbell, Plus, ChevronDown, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Dumbbell,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { db } from '../../db/database';
+import { useTheme } from '../../hooks/useTheme';
+import { useExerciseSearch } from '../../hooks/useExerciseSearch';
 import {
   clearAllUserData,
   importBackupFromJson,
@@ -8,9 +20,9 @@ import {
   triggerDownloadBackup,
 } from '../../services/backupService';
 import { getOrCreateUserExercise } from '../../services/workoutScheduler';
-import { useExerciseSearch } from '../../hooks/useExerciseSearch';
 import type {
   ScheduleMode,
+  ThemePreference,
   UserExercise,
   WeightUnit,
   WorkoutTemplate,
@@ -23,9 +35,18 @@ interface SettingsTabProps {
   templates: WorkoutTemplate[];
   plateExercises: UserExercise[];
   onDataMutated: () => Promise<void>;
+  onOpenImporter: (tab: 'routine' | 'history') => void;
 }
 
+type SettingsSection = 'menu' | 'routine' | 'plates' | 'data';
+
 const WEEKDAY_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+const THEME_OPTIONS: { id: ThemePreference; label: string }[] = [
+  { id: 'light', label: 'Claro' },
+  { id: 'dark', label: 'Escuro' },
+  { id: 'system', label: 'Sistema' },
+];
 
 interface TemplateEditorProps {
   template: WorkoutTemplate;
@@ -161,7 +182,7 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
             if (e.key === 'Enter') void saveWorkoutName();
           }}
           aria-label="Nome do treino"
-          className="flex-1 bg-transparent font-display text-[14px] font-bold text-[#161F30] border-b border-[#161F30]/15 focus:border-[#F24E1E] focus:outline-none pb-1"
+          className="flex-1 bg-transparent font-display text-[14px] font-bold text-[var(--nf-ink)] border-b border-[var(--nf-hairline)] focus:border-[#F24E1E] focus:outline-none pb-1"
         />
         <button
           type="button"
@@ -170,7 +191,7 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
             await onDeleted();
           }}
           title="Remover treino inteiro"
-          className="text-[11px] font-semibold text-[#9A9DA6] hover:text-red-600 inline-flex items-center gap-1 cursor-pointer"
+          className="text-[11px] font-semibold text-[var(--nf-muted)] hover:text-red-500 inline-flex items-center gap-1 cursor-pointer"
         >
           <Trash2 className="w-3.5 h-3.5" />
           Excluir
@@ -189,8 +210,8 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
                 onClick={() => void toggleWeekday(idx)}
                 className={`w-8 h-7 rounded-lg font-display text-[11px] font-bold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#161F30] text-white'
-                    : 'bg-[#ECEAE4]/70 text-[#8A8E96] hover:text-[#161F30]'
+                    ? 'bg-[var(--nf-ink)] text-[var(--nf-canvas)]'
+                    : 'bg-[var(--nf-pill)] text-[var(--nf-muted)] hover:text-[var(--nf-ink)]'
                 }`}
               >
                 {letter}
@@ -201,7 +222,7 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
       )}
 
       {/* Lista Editável de Exercícios */}
-      <div className="divide-y divide-[#161F30]/[0.06]">
+      <div className="divide-y divide-[var(--nf-hairline)]">
         {template.items.map((item, idx) => (
           <div key={`${item.userExerciseId}-${idx}`} className="py-2 flex items-center gap-2">
             <input
@@ -216,7 +237,7 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
                 }
               }}
               aria-label={`Nome do exercício ${idx + 1}`}
-              className="flex-1 min-w-0 bg-transparent text-[12.5px] font-medium text-[#161F30] focus:outline-none focus:border-b focus:border-[#F24E1E]"
+              className="flex-1 min-w-0 bg-transparent text-[12.5px] font-medium text-[var(--nf-ink)] focus:outline-none focus:border-b focus:border-[#F24E1E]"
             />
 
             {/* Alternar Unidade (Kg / Pl) */}
@@ -228,7 +249,7 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
                     weightUnit: item.weightUnit === 'plates' ? 'kg' : 'plates',
                   })
                 }
-                className="text-[10.5px] font-bold uppercase text-[#8A8E96] hover:text-[#F24E1E] px-1 cursor-pointer shrink-0"
+                className="text-[10.5px] font-bold uppercase text-[var(--nf-muted)] hover:text-[#F24E1E] px-1 cursor-pointer shrink-0"
                 title="Alternar Kg / Placas"
               >
                 {item.weightUnit === 'plates' ? 'pl' : 'kg'}
@@ -237,18 +258,18 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
 
             {/* Stepper de Séries */}
             {item.type === 'cardio' ? (
-              <span className="font-numeric text-[11.5px] font-bold text-[#8A8E96] shrink-0">
+              <span className="font-numeric text-[11.5px] font-bold text-[var(--nf-muted)] shrink-0">
                 {item.targetDurationMin || 20}m
               </span>
             ) : (
-              <div className="inline-flex items-center gap-1 shrink-0 font-numeric text-[12px] font-bold text-[#161F30]">
+              <div className="inline-flex items-center gap-1 shrink-0 font-numeric text-[12px] font-bold text-[var(--nf-ink)]">
                 <button
                   type="button"
                   aria-label="Diminuir séries"
                   onClick={() =>
                     void updateItem(idx, { targetSets: Math.max(1, (item.targetSets || 3) - 1) })
                   }
-                  className="w-5 h-5 rounded-full bg-[#ECEAE4] flex items-center justify-center hover:bg-[#E1DED6] cursor-pointer"
+                  className="w-5 h-5 rounded-full bg-[var(--nf-pill)] flex items-center justify-center hover:bg-[var(--nf-pill-hover)] cursor-pointer"
                 >
                   −
                 </button>
@@ -259,7 +280,7 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
                   onClick={() =>
                     void updateItem(idx, { targetSets: Math.min(20, (item.targetSets || 3) + 1) })
                   }
-                  className="w-5 h-5 rounded-full bg-[#ECEAE4] flex items-center justify-center hover:bg-[#E1DED6] cursor-pointer"
+                  className="w-5 h-5 rounded-full bg-[var(--nf-pill)] flex items-center justify-center hover:bg-[var(--nf-pill-hover)] cursor-pointer"
                 >
                   +
                 </button>
@@ -270,7 +291,7 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
               type="button"
               onClick={() => void removeItem(idx)}
               aria-label={`Remover ${item.exerciseName}`}
-              className="p-1 text-[#B3B0A8] hover:text-red-600 transition-colors cursor-pointer shrink-0"
+              className="p-1 text-[var(--nf-faint)] hover:text-red-500 transition-colors cursor-pointer shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -297,14 +318,14 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
               }
             }}
             placeholder="Adicionar exercício..."
-            className="flex-1 min-w-0 bg-[#F1EFE9] rounded-xl px-3 py-2 text-[12.5px] text-[#161F30] placeholder:text-[#8A8E96] focus:outline-none focus:ring-2 focus:ring-[#F24E1E]/30"
+            className="flex-1 min-w-0 bg-[var(--nf-input)] rounded-xl px-3 py-2 text-[12.5px] text-[var(--nf-ink)] placeholder:text-[var(--nf-muted)] focus:outline-none focus:ring-2 focus:ring-[#F24E1E]/30"
           />
 
-          <div className="inline-flex items-center gap-1 font-numeric text-[11.5px] font-bold text-[#161F30] shrink-0">
+          <div className="inline-flex items-center gap-1 font-numeric text-[11.5px] font-bold text-[var(--nf-ink)] shrink-0">
             <button
               type="button"
               onClick={() => setNewExSets((s) => Math.max(1, s - 1))}
-              className="w-6 h-6 rounded-full bg-[#ECEAE4] flex items-center justify-center cursor-pointer"
+              className="w-6 h-6 rounded-full bg-[var(--nf-pill)] flex items-center justify-center cursor-pointer"
             >
               −
             </button>
@@ -312,7 +333,7 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
             <button
               type="button"
               onClick={() => setNewExSets((s) => Math.min(20, s + 1))}
-              className="w-6 h-6 rounded-full bg-[#ECEAE4] flex items-center justify-center cursor-pointer"
+              className="w-6 h-6 rounded-full bg-[var(--nf-pill)] flex items-center justify-center cursor-pointer"
             >
               +
             </button>
@@ -330,7 +351,7 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
         </div>
 
         {showSuggestions && newExName.trim().length > 0 && searchResults.length > 0 && (
-          <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-2xl bg-white shadow-lg ring-1 ring-black/[0.08] py-1 max-h-44 overflow-y-auto">
+          <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-2xl bg-[var(--nf-surface)] shadow-lg ring-1 ring-[var(--nf-ring)] py-1 max-h-44 overflow-y-auto">
             {searchResults.slice(0, 5).map((sug) => (
               <button
                 key={sug.key}
@@ -343,11 +364,11 @@ const InlineTemplateEditor: React.FC<TemplateEditorProps> = ({
                     weightUnit: sug.weightUnit,
                   });
                 }}
-                className="w-full px-3 py-1.5 text-left text-xs font-semibold text-[#161F30] hover:bg-[#FAF9F5] flex items-center justify-between cursor-pointer"
+                className="w-full px-3 py-1.5 text-left text-xs font-semibold text-[var(--nf-ink)] hover:bg-[var(--nf-pill)] flex items-center justify-between cursor-pointer"
               >
                 <span className="truncate">{sug.name}</span>
                 {sug.muscleLabel && (
-                  <span className="text-[10px] text-[#8A8E96] ml-2 shrink-0">
+                  <span className="text-[10px] text-[var(--nf-muted)] ml-2 shrink-0">
                     {sug.muscleLabel}
                   </span>
                 )}
@@ -365,9 +386,14 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   templates,
   plateExercises,
   onDataMutated,
+  onOpenImporter,
 }) => {
+  const { preference: themePreference, setThemePreference } = useTheme();
+  const [activeSection, setActiveSection] = useState<SettingsSection>('menu');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [expandedTemplateId, setExpandedTemplateId] = useState<string | null>(null);
+  const [showTestEnv, setShowTestEnv] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const flash = (msg: string) => {
@@ -422,212 +448,391 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     e.target.value = '';
   };
 
+  const renderBackHeader = (title: string, rightSlot?: React.ReactNode) => (
+    <div className="py-4 flex items-center justify-between gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          setConfirmClear(false);
+          setActiveSection('menu');
+        }}
+        className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--nf-muted)] hover:text-[var(--nf-ink)] transition-colors cursor-pointer"
+      >
+        <ChevronLeft className="w-4 h-4 stroke-[2.3]" />
+        <span>{title}</span>
+      </button>
+      {rightSlot}
+    </div>
+  );
+
   return (
-    <div className="divide-y divide-[#161F30]/[0.08]">
+    <div className="divide-y divide-[var(--nf-hairline)]">
       {statusMsg && (
         <div className="py-3 text-xs font-bold text-[#F24E1E] text-center">{statusMsg}</div>
       )}
 
-      {/* 1. Agendamento */}
-      <section className="py-5 flex items-center justify-between gap-3">
-        <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#8A8E96]">
-          Agenda
-        </span>
-        <div className="inline-flex items-center gap-4 text-[13px] font-bold">
-          <button
-            type="button"
-            onClick={() => void handleModeChange('auto-weekly')}
-            className={`pb-0.5 border-b-2 transition-colors cursor-pointer ${
-              scheduleMode === 'auto-weekly'
-                ? 'border-[#F24E1E] text-[#161F30]'
-                : 'border-transparent text-[#8A8E96] hover:text-[#161F30]'
-            }`}
-          >
-            Dia da Semana
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleModeChange('cyclic')}
-            className={`pb-0.5 border-b-2 transition-colors cursor-pointer ${
-              scheduleMode === 'cyclic'
-                ? 'border-[#F24E1E] text-[#161F30]'
-                : 'border-transparent text-[#8A8E96] hover:text-[#161F30]'
-            }`}
-          >
-            Cíclico
-          </button>
-        </div>
-      </section>
-
-      {/* 2. Treinos na Rotina — Editor Inline Completo */}
-      <section className="py-5 space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#8A8E96]">
-            Rotina ({templates.length})
-          </span>
-          <button
-            type="button"
-            onClick={() => void handleCreateTemplate()}
-            className="inline-flex items-center gap-1 text-[12px] font-bold text-[#F24E1E] hover:opacity-80 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            Novo treino
-          </button>
-        </div>
-
-        {templates.length === 0 ? (
-          <div className="py-3 text-xs text-[#8A8E96]">
-            Nenhum treino salvo. Crie acima ou importe pelo botão no topo direito.
-          </div>
-        ) : (
-          <div className="divide-y divide-[#161F30]/[0.06]">
-            {templates.map((t) => {
-              const isExpanded = expandedTemplateId === t.id;
-              return (
-                <div key={t.id}>
-                  <button
-                    type="button"
-                    onClick={() => setExpandedTemplateId(isExpanded ? null : t.id)}
-                    className="w-full py-3 flex items-center justify-between text-left cursor-pointer"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <span className="font-display text-[14.5px] font-bold text-[#161F30]">
-                        {t.name}
-                      </span>
-                      <span className="font-numeric text-[11.5px] text-[#8A8E96] ml-2">
-                        {t.items.length} ex.
-                      </span>
-                    </div>
-                    <ChevronDown
-                      className={`w-4 h-4 text-[#8A8E96] transition-transform ${
-                        isExpanded ? 'rotate-180 text-[#F24E1E]' : ''
-                      }`}
-                    />
-                  </button>
-
-                  {isExpanded && (
-                    <InlineTemplateEditor
-                      template={t}
-                      scheduleMode={scheduleMode}
-                      onChanged={onDataMutated}
-                      onDeleted={async () => {
-                        setExpandedTemplateId(null);
-                        await onDataMutated();
-                      }}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* 3. Calibração de Peso por Placa (quando houver máquinas em placas) */}
-      {plateExercises.length > 0 && (
-        <section className="py-5 space-y-2.5">
-          <div className="flex items-baseline justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#8A8E96]">
-              Kg por Placa
+      {/* MENU RAIZ EDITORIAL */}
+      {activeSection === 'menu' && (
+        <>
+          {/* 1. Aparência (Claro / Escuro / Sistema) */}
+          <section className="py-5 flex items-center justify-between gap-3">
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--nf-muted)]">
+              Aparência
             </span>
-            <span className="text-[11px] text-[#8A8E96]">padrão 5 kg</span>
-          </div>
-          <div className="divide-y divide-[#161F30]/[0.06]">
-            {plateExercises.map((ex) => (
-              <div key={ex.id} className="py-2 flex items-center justify-between text-[12.5px]">
-                <span className="font-medium text-[#161F30] truncate pr-3">{ex.customName}</span>
-                <div className="inline-flex items-center gap-1.5 shrink-0 font-numeric font-bold text-[#161F30]">
+            <div className="inline-flex items-center rounded-full bg-[var(--nf-pill)] p-0.5">
+              {THEME_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => void setThemePreference(opt.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11.5px] font-bold transition-all cursor-pointer ${
+                    themePreference === opt.id
+                      ? 'bg-[var(--nf-ink)] text-[var(--nf-canvas)] shadow-xs'
+                      : 'text-[var(--nf-muted)] hover:text-[var(--nf-ink)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 2. Agenda */}
+          <section className="py-5 flex items-center justify-between gap-3">
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--nf-muted)]">
+              Agenda
+            </span>
+            <div className="inline-flex items-center gap-4 text-[13px] font-bold">
+              <button
+                type="button"
+                onClick={() => void handleModeChange('auto-weekly')}
+                className={`pb-0.5 border-b-2 transition-colors cursor-pointer ${
+                  scheduleMode === 'auto-weekly'
+                    ? 'border-[#F24E1E] text-[var(--nf-ink)]'
+                    : 'border-transparent text-[var(--nf-muted)] hover:text-[var(--nf-ink)]'
+                }`}
+              >
+                Dia da Semana
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleModeChange('cyclic')}
+                className={`pb-0.5 border-b-2 transition-colors cursor-pointer ${
+                  scheduleMode === 'cyclic'
+                    ? 'border-[#F24E1E] text-[var(--nf-ink)]'
+                    : 'border-transparent text-[var(--nf-muted)] hover:text-[var(--nf-ink)]'
+                }`}
+              >
+                Cíclico
+              </button>
+            </div>
+          </section>
+
+          {/* 3. Linhas de Navegação Limpas */}
+          <button
+            type="button"
+            onClick={() => setActiveSection('routine')}
+            className="w-full py-4.5 flex items-center justify-between text-left group cursor-pointer"
+          >
+            <div>
+              <div className="font-display text-[15px] font-bold text-[var(--nf-ink)] group-hover:text-[#F24E1E] transition-colors">
+                Rotina e Treinos
+              </div>
+              <div className="text-[11.5px] text-[var(--nf-muted)] mt-0.5">
+                {templates.length > 0
+                  ? `${templates.length} treino${templates.length > 1 ? 's' : ''} · editar ou importar`
+                  : 'Criar treinos ou importar planilha'}
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[var(--nf-muted)] group-hover:translate-x-0.5 transition-transform" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSection('plates')}
+            className="w-full py-4.5 flex items-center justify-between text-left group cursor-pointer"
+          >
+            <div>
+              <div className="font-display text-[15px] font-bold text-[var(--nf-ink)] group-hover:text-[#F24E1E] transition-colors">
+                Kg por Placa
+              </div>
+              <div className="text-[11.5px] text-[var(--nf-muted)] mt-0.5">
+                {plateExercises.length > 0
+                  ? `${plateExercises.length} máquina${plateExercises.length > 1 ? 's' : ''} em placas`
+                  : 'Calibração de aparelhos (padrão 5 kg)'}
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[var(--nf-muted)] group-hover:translate-x-0.5 transition-transform" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSection('data')}
+            className="w-full py-4.5 flex items-center justify-between text-left group cursor-pointer"
+          >
+            <div>
+              <div className="font-display text-[15px] font-bold text-[var(--nf-ink)] group-hover:text-[#F24E1E] transition-colors">
+                Backup & Dados
+              </div>
+              <div className="text-[11.5px] text-[var(--nf-muted)] mt-0.5">
+                Exportar .json, importar histórico ou limpar dados
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[var(--nf-muted)] group-hover:translate-x-0.5 transition-transform" />
+          </button>
+        </>
+      )}
+
+      {/* SUB-VIEW: ROTINA E TREINOS */}
+      {activeSection === 'routine' && (
+        <>
+          {renderBackHeader(
+            'Rotina e Treinos',
+            <button
+              type="button"
+              onClick={() => void handleCreateTemplate()}
+              className="inline-flex items-center gap-1 text-[12px] font-bold text-[#F24E1E] hover:opacity-80 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              Novo treino
+            </button>
+          )}
+
+          <section className="py-4 space-y-2">
+            {templates.length === 0 ? (
+              <div className="py-4 text-xs text-[var(--nf-muted)]">
+                Nenhum treino salvo ainda. Crie um novo treino acima ou importe uma planilha.
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--nf-hairline)]">
+                {templates.map((t) => {
+                  const isExpanded = expandedTemplateId === t.id;
+                  return (
+                    <div key={t.id}>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedTemplateId(isExpanded ? null : t.id)}
+                        className="w-full py-3.5 flex items-center justify-between text-left cursor-pointer"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <span className="font-display text-[14.5px] font-bold text-[var(--nf-ink)]">
+                            {t.name}
+                          </span>
+                          <span className="font-numeric text-[11.5px] text-[var(--nf-muted)] ml-2">
+                            {t.items.length} ex.
+                          </span>
+                        </div>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[var(--nf-muted)] transition-transform ${
+                            isExpanded ? 'rotate-180 text-[#F24E1E]' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {isExpanded && (
+                        <InlineTemplateEditor
+                          template={t}
+                          scheduleMode={scheduleMode}
+                          onChanged={onDataMutated}
+                          onDeleted={async () => {
+                            setExpandedTemplateId(null);
+                            await onDataMutated();
+                          }}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="py-5">
+            <button
+              type="button"
+              onClick={() => onOpenImporter('routine')}
+              className="w-full py-3 rounded-2xl bg-[var(--nf-pill)] hover:bg-[var(--nf-pill-hover)] text-[var(--nf-ink)] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#F24E1E]" />
+              Importar planilha / JSON / Prompt IA
+            </button>
+          </section>
+        </>
+      )}
+
+      {/* SUB-VIEW: KG POR PLACA */}
+      {activeSection === 'plates' && (
+        <>
+          {renderBackHeader(
+            'Kg por Placa',
+            <span className="text-[11px] font-semibold text-[var(--nf-muted)]">padrão 5 kg</span>
+          )}
+
+          <section className="py-4">
+            {plateExercises.length === 0 ? (
+              <div className="py-4 text-xs text-[var(--nf-muted)] leading-relaxed">
+                Nenhum exercício configurado em <span className="font-bold">Placas</span> ainda. Na
+                tela do treino, toque em <span className="font-bold">Kg</span> ao lado do peso para
+                alternar para <span className="font-bold">Placas</span>.
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--nf-hairline)]">
+                {plateExercises.map((ex) => (
+                  <div key={ex.id} className="py-3 flex items-center justify-between text-[13px]">
+                    <span className="font-medium text-[var(--nf-ink)] truncate pr-3">
+                      {ex.customName}
+                    </span>
+                    <div className="inline-flex items-center gap-1.5 shrink-0 font-numeric font-bold text-[var(--nf-ink)]">
+                      <button
+                        type="button"
+                        onClick={() => void handleUpdateKgPerPlate(ex.id, (ex.kgPerPlate || 5) - 1)}
+                        className="w-7 h-7 rounded-full bg-[var(--nf-pill)] hover:bg-[var(--nf-pill-hover)] flex items-center justify-center cursor-pointer"
+                      >
+                        −
+                      </button>
+                      <span className="w-12 text-center text-xs">{ex.kgPerPlate || 5} kg</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleUpdateKgPerPlate(ex.id, (ex.kgPerPlate || 5) + 1)}
+                        className="w-7 h-7 rounded-full bg-[var(--nf-pill)] hover:bg-[var(--nf-pill-hover)] flex items-center justify-center cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+
+      {/* SUB-VIEW: BACKUP & DADOS */}
+      {activeSection === 'data' && (
+        <>
+          {renderBackHeader('Backup & Dados')}
+
+          <section className="py-5 space-y-3">
+            <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--nf-muted)]">
+              Backup Local (.json)
+            </span>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={async () => {
+                  await triggerDownloadBackup();
+                  flash('Backup JSON exportado');
+                }}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-[var(--nf-ink)] text-[var(--nf-canvas)] text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Exportar .json
+              </button>
+
+              <button
+                type="button"
+                onClick={() => importInputRef.current?.click()}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-[var(--nf-pill)] hover:bg-[var(--nf-pill-hover)] text-[var(--nf-ink)] text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                Restaurar
+              </button>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".json"
+                onChange={handleRestoreBackup}
+                className="hidden"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenImporter('history')}
+              className="w-full py-2.5 px-3 rounded-xl bg-[var(--nf-pill)] hover:bg-[var(--nf-pill-hover)] text-[var(--nf-ink)] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#F24E1E]" />
+              Importar histórico externo (.xlsx / .json / IA)
+            </button>
+          </section>
+
+          {/* Ambiente de teste recolhível */}
+          <section className="py-4 space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowTestEnv((prev) => !prev)}
+              className="w-full flex items-center justify-between text-left cursor-pointer"
+            >
+              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--nf-muted)]">
+                Ambiente de teste
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-[var(--nf-muted)] transition-transform ${
+                  showTestEnv ? 'rotate-180 text-[#F24E1E]' : ''
+                }`}
+              />
+            </button>
+
+            {showTestEnv && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await seedRealisticDemoHistory();
+                    await onDataMutated();
+                    flash('Histórico de 4 semanas carregado');
+                  }}
+                  className="inline-flex items-center gap-2 text-[13px] font-bold text-[#F24E1E] hover:opacity-80 cursor-pointer"
+                >
+                  <Dumbbell className="w-4 h-4" />
+                  Carregar histórico de exemplo (4 semanas)
+                </button>
+              </div>
+            )}
+          </section>
+
+          {/* Limpar dados em 2 passos */}
+          <section className="py-5">
+            {!confirmClear ? (
+              <button
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                className="inline-flex items-center gap-2 text-[13px] font-semibold text-red-500/85 hover:text-red-500 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                Limpar todos os dados locais
+              </button>
+            ) : (
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold text-red-500">
+                  Isso apaga treinos, rotina e histórico salvos neste dispositivo. Deseja continuar?
+                </p>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => void handleUpdateKgPerPlate(ex.id, (ex.kgPerPlate || 5) - 1)}
-                    className="w-6 h-6 rounded-full bg-[#ECEAE4] flex items-center justify-center cursor-pointer"
+                    onClick={() => setConfirmClear(false)}
+                    className="flex-1 py-2 rounded-xl bg-[var(--nf-pill)] text-[var(--nf-ink)] text-xs font-bold cursor-pointer"
                   >
-                    −
+                    Cancelar
                   </button>
-                  <span className="w-11 text-center text-xs">{ex.kgPerPlate || 5} kg</span>
                   <button
                     type="button"
-                    onClick={() => void handleUpdateKgPerPlate(ex.id, (ex.kgPerPlate || 5) + 1)}
-                    className="w-6 h-6 rounded-full bg-[#ECEAE4] flex items-center justify-center cursor-pointer"
+                    onClick={async () => {
+                      await clearAllUserData();
+                      await onDataMutated();
+                      setConfirmClear(false);
+                      flash('Dados locais removidos');
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-red-600 text-white text-xs font-bold cursor-pointer"
                   >
-                    +
+                    Confirmar exclusão
                   </button>
                 </div>
               </div>
-            ))}
-          </div>
-        </section>
+            )}
+          </section>
+        </>
       )}
-
-      {/* 4. Backup Local (.json) */}
-      <section className="py-5 space-y-3">
-        <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-[#8A8E96]">
-          Backup Local
-        </span>
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={async () => {
-              await triggerDownloadBackup();
-              flash('Backup JSON exportado');
-            }}
-            className="flex-1 py-2.5 px-3 rounded-xl bg-[#161F30] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Exportar .json
-          </button>
-
-          <button
-            type="button"
-            onClick={() => importInputRef.current?.click()}
-            className="flex-1 py-2.5 px-3 rounded-xl bg-[#ECEAE4] text-[#161F30] text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            Restaurar
-          </button>
-          <input
-            ref={importInputRef}
-            type="file"
-            accept=".json"
-            onChange={handleRestoreBackup}
-            className="hidden"
-          />
-        </div>
-      </section>
-
-      {/* 5. Dados & Exemplo */}
-      <section className="py-5 space-y-2.5">
-        <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-[#8A8E96]">
-          Dados
-        </span>
-        <div className="flex flex-col items-start gap-2.5">
-          <button
-            type="button"
-            onClick={async () => {
-              await seedRealisticDemoHistory();
-              await onDataMutated();
-              flash('Histórico de 4 semanas carregado');
-            }}
-            className="inline-flex items-center gap-2 text-[13px] font-bold text-[#F24E1E] hover:opacity-80 cursor-pointer"
-          >
-            <Dumbbell className="w-4 h-4" />
-            Carregar histórico de exemplo (4 semanas)
-          </button>
-
-          <button
-            type="button"
-            onClick={async () => {
-              await clearAllUserData();
-              await onDataMutated();
-              flash('Dados locais removidos');
-            }}
-            className="inline-flex items-center gap-2 text-[13px] font-semibold text-red-600/85 hover:text-red-600 cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4" />
-            Limpar dados locais
-          </button>
-        </div>
-      </section>
     </div>
   );
 };

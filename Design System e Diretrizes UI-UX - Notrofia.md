@@ -169,13 +169,18 @@ Todas as transições usam física responsiva (`cubic-bezier`) sem nunca travar 
 Todas as telas secundárias (modais/overlays acessados pelos cantos superiores e folhas de resumo) seguem rigorosamente a mesma linguagem editorial da Tela Principal: **papel limpo `#FAF9F5`, divisórias por filetes sutis (`1px` `rgba(22, 31, 48, 0.08)`), abas *underline* com acento coral `#F24E1E`, tipografia forte e zero textos explicativos genéricos ou "sopa de cards" brancos arredondados.**
 
 ### 8.1. Interações Avançadas na Tela Principal
+* **Tema Claro, Escuro & Sistema (`Claro | Escuro | Sistema`):** Modo escuro nativo no mesmo ethos editorial (`#111622` Obsidian Navy como canvas principal, tipografia `#FAF9F5` off-white e acento coral `#FF5A28` / `#F24E1E`), controlado via `data-theme="dark"` e variáveis semânticas `--nf-*`.
+* **Botão Dinâmico do Canto Superior Direito (Importar ↔ Streak):** Enquanto não há rotina configurada, o botão exibe `Upload` (`Importar`). Assim que o usuário possui treinos salvos, o botão transforma-se no emblema de **Streak** (chama + contador de dias em sequência, com animação ao completar a sessão do dia), abrindo o `StreakPopover` com mini tira de 7 dias, `Recorde` e acesso ao calendário mensal e ao importador.
+* **Opção Excepcional `Só Cardio` no Seletor de Treino:** Última órbita no carrossel de treinos do topo (`< Treino >`) permite registrar apenas uma sessão de cardio (`isCardioOnly: true`) em dias de recuperação ou indisposição sem alterar a fila cíclica dos treinos de força, preservando a streak.
+* **Swipe Full-Stage Anti-Toque Acidental (*Intent Lock*):** Arrastar horizontalmente em qualquer ponto do palco principal navega entre exercícios; exige intenção direcional (`Δx > 16px`, `Δx > 1.45 × Δy`, distância mínima de commit `54px` ou flick rápido) e trava automaticamente se um input, popover ou scroll de reps/peso estiver ativo.
 * **Pílula `Série X` Clicável (Edição Retroativa):** Cada toque na pílula `Série` volta 1 série da sessão atual (`Série 3 → 2 → 1 → fronteira`), carregando os valores reais gravados em opacidade `100%` e convertendo o CTA para **`Atualizar Série`**.
 * **Press-and-Hold de 2s para Série Extra (`4/3`):** Segurar o botão `Registrar Série` por `2 segundos` na última série planejada de um exercício exibe barra orgânica de preenchimento no CTA e cria uma série extra excepcional apenas para aquele dia (ex: `Série 4/3 · Extra`), sem alterar o template original.
-* **Técnicas Avançadas Fiéis:** Retenção de fila (`Drop-set`, `Rest-Pause`, `Cluster`) exibe sempre o rótulo exato da técnica escolhida na pílula, no CTA (`Registrar Rest-Pause`, `Registrar Cluster`, `Registrar Drop`) e no histórico.
-* **Quadro Comparativo de Fim de Treino (`WorkoutComparisonSheet`) & Compartilhamento Stories/GymRats (`WorkoutShareModal`):** Ao registrar a última série planejada do último exercício do treino, surge uma folha editorial comparando a sessão atual contra a sessão anterior do mesmo treino (Volume total + `Δ%`, Séries, Evolução média `1RM` e comparativo exercício a exercício), com botão **`Compartilhar`** para gerar card vertical `9:16` (`1080×1920` PNG via Canvas 2D) em **tema claro ou escuro**, em **cor sólida ou sobre foto de fundo anexada**, pronto para Instagram Stories e GymRats (via Web Share API nativa ou download PNG). Também acessível a partir de qualquer sessão no `Histórico`.
+* **Técnicas Avançadas Fiéis & Observações:** Retenção de fila (`Drop-set`, `Rest-Pause`, `Cluster`) exibe sempre o rótulo exato da técnica escolhida na pílula, no CTA (`Registrar Rest-Pause`, `Registrar Cluster`, `Registrar Drop`) e no histórico, além de permitir notas rápidas inline por série.
+* **Quadro Comparativo (`WorkoutComparisonSheet`) & `Compartilhar treino` (`WorkoutShareModal`):** Ao registrar a última série planejada do último exercício do treino, surge folha editorial comparando a sessão atual contra a anterior do mesmo treino (Volume total + `Δ%`, Séries, evolução de **`Força est.`** estimada e comparativo exercício a exercício com contagem de séries `3× · ...`, ocultando métricas irrelevantes de `%` ou `0 kg` em treinos `Só Cardio`). O modal **`Compartilhar treino`** gera PNG `9:16` (`1080×1920`) em **3 layouts selecionáveis (`Editorial` | `Pôster` | `Ficha`)**, com tema claro ou escuro e fundo sólido ou foto anexada.
 
-### 8.2. Modal de Importação (`Rotina` & `Histórico` — Canto Superior Direito)
-* **Formato:** *Sheet* editorial em `#FAF9F5` com abas *underline* **`Rotina`** | **`Histórico`**.
+### 8.2. Modal de Importação (`Rotina` & `Histórico`)
+* **Acesso:** Pelo botão `Importar` no topo direito (onboarding) ou dentro de `Ajustes → Rotina e Treinos` e `Ajustes → Backup & Dados` quando a rotina já está configurada.
+* **Formato:** *Sheet* editorial em `--nf-canvas` com abas *underline* **`Rotina`** | **`Histórico`**.
 * **Aba Rotina:**
   * Alternância de agenda (`Cíclico` vs `Dia da Semana`) respeitada em todos os fluxos, incluindo o botão **`Exemplo`** (com ícone de **Halter**, nunca estrelinhas) e visualização direta da grade semanal (`Dom` a `Sáb`) quando em `Dia da Semana`.
   * Leitura nativa de **`.xlsx` / `.xls`** (SheetJS), **`.json`**, `.csv` e texto livre.
@@ -184,16 +189,16 @@ Todas as telas secundárias (modais/overlays acessados pelos cantos superiores e
   * Importação via `.xlsx`, `.json` amigável ou backup completo `.json` do Notrofia, com **Modelo `.xlsx`**, **Modelo `.json`** e **`Prompt IA`** próprio.
 
 ### 8.3. Dashboard de Logs, Evolução & Ajustes (Canto Superior Esquerdo)
-* **Formato:** *Overlay Screen* em `#FAF9F5` com abas *underline* **`Progresso`** | **`Histórico`** | **`Ajustes`** e seções separadas por filetes finos diretamente sobre o canvas.
-* **Aba Progresso:**
-  1. **Consistência (Heatmap 12 semanas):** KPIs tipográficos (`30d`, `seq`, `total`) + grade de quadradinhos na paleta semântica da Seção 2.2.
-  2. **Gráfico de Progressão por Exercício (`ProgressionChart`):** Seleção do treino (`Push`, `Pull`, `Legs`) plotando **todos os exercícios individuais desse treino sobrepostos no mesmo gráfico** (`Δ%` em relação à marca base com linha de referência em `0%`, deixando explícito o quanto cada exercício progrediu `+` ou regrediu `-`). Tocar em um exercício isola sua curva e permite inspecionar `1RM`, `Máx kg` e `Volume`.
-  3. **Mais Pulados (`SkippedTracker`):** Barras hairline de `3px` em coral/âmbar com taxa de omissão.
-  4. **Cardio (14 dias):** Barras minimalistas em `#F24E1E` com total de 7 dias.
+* **Formato:** *Overlay Screen* em `--nf-canvas` com abas *underline* **`Relatórios`** | **`Histórico`** | **`Ajustes`** e seções separadas por filetes finos diretamente sobre o canvas.
+* **Aba Relatórios:**
+  1. **KPIs Tipográficos no Topo:** `Sequência` (atual + `rec.`), `Treinos no mês` e `Volume mês`.
+  2. **Calendário Mensal de Consistência (`MonthlyConsistencyCalendar`):** Visão de mês calendário (`1–31`) com navegação mensal e toque em qualquer dia registrado para abrir diretamente **`Compartilhar treino`**.
+  3. **Gráfico de Progressão por Exercício (`ProgressionChart`):** Filtros `30d` | `90d` | `Tudo`, seleção do treino (`Push`, `Pull`, `Legs`) plotando **todos os exercícios individuais desse treino sobrepostos no mesmo gráfico** (`Δ%` em relação à marca base com linha de referência em `0%`). Tocar em um exercício isola sua curva para inspecionar `Força est.`, `Máx kg` e `Volume`.
+  4. **Mais Pulados (`SkippedTracker`) & Cardio (14 dias):** Exibição condicional dos mais pulados + barras em `#F24E1E` para minutos de cardio.
 * **Aba Histórico (+ Lazy Linking):**
-  * Banner sutil no topo para vinculação em 1 toque ao catálogo PT-BR + lista acordeão por filetes mostrando a técnica exata de cada série/sub-série.
-* **Aba Ajustes (com Editor Inline de Rotina):**
-  * Alternância de agenda (`Dia da Semana` vs `Cíclico`), **editor completo inline de treinos** (criar/excluir treinos, editar nome do treino, dias da semana, adicionar exercícios com autocomplete PT-BR, remover exercícios, editar nome, unidade `kg`/`pl` e número de séries), calibração `Kg por Placa` e **Backup `.json`**.
+  * Banner sutil no topo para vinculação em 1 toque ao catálogo PT-BR, filtros por treino/tipo e lista agrupada por mês com acordeão mostrando série, técnica exata e notas.
+* **Aba Ajustes (Sub-views Limpas `menu | routine | plates | data`):**
+  * Raiz enxuta com seletor **`Aparência`** (`Claro | Escuro | Sistema`), alternância rápida de **`Agenda`** (`Dia da Semana | Cíclico`) e linhas de navegação com chevron para **`Rotina e Treinos`** (editor inline + atalho para importar), **`Kg por Placa`** e **`Backup & Dados`** (`.json`, importar histórico, seção recolhível `Ambiente de teste` e exclusão com confirmação em 2 passos).
 
 ### 8.4. Autocomplete de Exercícios (Durante a Edição na Tela Principal)
 * Ao tocar em *"Digite o exercício"* ou editar o nome ativo, exibe um **popover flutuante branco (`rounded-2xl`)** logo abaixo do campo com até 5 sugestões instantâneas do catálogo local (+895 exercícios PT-BR + exercícios do usuário), mostrando o grupo muscular discreto e tag `Cardio` quando aplicável — **nunca impedindo digitação livre**.

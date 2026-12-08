@@ -73,6 +73,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
   const [isImporterOpen, setIsImporterOpen] = useState(false);
   const [importerInitialTab, setImporterInitialTab] = useState<'routine' | 'history'>('routine');
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
+  const [dashboardInitialTab, setDashboardInitialTab] = useState<'progress' | 'history' | 'settings'>('progress');
   const [showStreakPopover, setShowStreakPopover] = useState(false);
   const [comparisonReport, setComparisonReport] = useState<SessionComparisonReport | null>(null);
 
@@ -494,8 +495,11 @@ export const WorkoutLoggerScreen: React.FC = () => {
             <div className="justify-self-start">
               <button
                 type="button"
-                onClick={() => setIsDashboardOpen(true)}
-                aria-label="Abrir Logs, Gráficos e Configurações"
+                onClick={() => {
+                  setDashboardInitialTab('progress');
+                  setIsDashboardOpen(true);
+                }}
+                aria-label="Abrir Relatórios, Histórico e Ajustes"
                 className="relative w-12 h-12 rounded-full bg-gradient-to-b from-[var(--nf-elev-from)] to-[var(--nf-elev-to)] shadow-[0_6px_16px_-4px_rgba(20,24,33,0.14),0_2px_4px_rgba(20,24,33,0.06)] ring-1 ring-[var(--nf-ring)] flex items-center justify-center p-1.5 active:scale-95 transition-transform cursor-pointer"
               >
                 <span
@@ -592,7 +596,11 @@ export const WorkoutLoggerScreen: React.FC = () => {
             isOpen={showStreakPopover}
             summary={workout.streakSummary}
             onClose={() => setShowStreakPopover(false)}
-            onOpenCalendar={() => setIsDashboardOpen(true)}
+            onOpenCalendar={() => {
+              setShowStreakPopover(false);
+              setDashboardInitialTab('progress');
+              setIsDashboardOpen(true);
+            }}
             onOpenImporter={() => {
               setImporterInitialTab('routine');
               setIsImporterOpen(true);
@@ -1384,6 +1392,7 @@ export const WorkoutLoggerScreen: React.FC = () => {
         onClose={() => setComparisonReport(null)}
         onOpenProgress={() => {
           setComparisonReport(null);
+          setDashboardInitialTab('progress');
           setIsDashboardOpen(true);
         }}
       />
@@ -1399,8 +1408,14 @@ export const WorkoutLoggerScreen: React.FC = () => {
       {/* Dashboard Completo: Relatórios + Histórico + Ajustes/Editor de Rotina */}
       <LogsDashboardModal
         isOpen={isDashboardOpen}
+        initialTab={dashboardInitialTab}
         onClose={() => setIsDashboardOpen(false)}
         onDataMutated={workout.reloadFromDatabase}
+        onOpenImporter={(tab) => {
+          setIsDashboardOpen(false);
+          setImporterInitialTab(tab);
+          setIsImporterOpen(true);
+        }}
       />
     </>
   );
