@@ -13,7 +13,8 @@ interface OnboardingTourProps {
 
 interface TourStepDef {
   target: string;
-  pad: number;
+  padX: number;
+  padY: number;
   radius: number;
   title: string;
   body: string;
@@ -44,7 +45,8 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
   const steps: TourStepDef[] = [
     {
       target: 'top-right-action',
-      pad: 6,
+      padX: 6,
+      padY: 6,
       radius: 18,
       title: hasRoutineDefined ? 'Sequência e biblioteca' : 'Comece com sua ficha',
       body: hasRoutineDefined
@@ -54,28 +56,32 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
     },
     {
       target: 'exercise-area',
-      pad: 8,
+      padX: 10,
+      padY: 10,
       radius: 18,
       title: 'Escolha o exercício',
       body: 'Toque para buscar entre +890 exercícios em português. Com uma ficha ativa, deslize para o lado para avançar na fila.',
     },
     {
       target: 'metrics-area',
-      pad: 8,
+      padX: 4,
+      padY: 16,
       radius: 22,
       title: 'Ajuste reps e carga',
       body: 'Use as setas ou toque direto no número para digitar. Toque em Kg para alternar para Placas de máquina.',
     },
     {
       target: 'techniques-btn',
-      pad: 6,
+      padX: 6,
+      padY: 6,
       radius: 20,
       title: 'Técnicas e observações',
       body: 'Marque Drop-set, Rest-Pause, Cluster, até a falha ou anote observações rápidas para a série.',
     },
     {
       target: 'register-cta',
-      pad: 6,
+      padX: 6,
+      padY: 6,
       radius: 16,
       title: 'Registre em 1 toque',
       body: 'Salve cada série aqui e avance automaticamente. Toque na logo no topo esquerdo para relatórios, tema e ajustes.',
@@ -99,14 +105,14 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
     }
 
     const tRect = targetEl.getBoundingClientRect();
-    const rawX = tRect.left - cRect.left - currentStep.pad;
-    const rawY = tRect.top - cRect.top - currentStep.pad;
+    const rawX = tRect.left - cRect.left - currentStep.padX;
+    const rawY = tRect.top - cRect.top - currentStep.padY;
     const x = Math.max(4, rawX);
     const y = Math.max(4, rawY);
     const maxW = Math.max(24, cRect.width - x - 4);
     const maxH = Math.max(24, cRect.height - y - 4);
-    const width = Math.min(tRect.width + currentStep.pad * 2, maxW);
-    const height = Math.min(tRect.height + currentStep.pad * 2, maxH);
+    const width = Math.min(tRect.width + currentStep.padX * 2, maxW);
+    const height = Math.min(tRect.height + currentStep.padY * 2, maxH);
 
     setSpot({
       containerWidth: cRect.width,
@@ -117,29 +123,35 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
       height,
       radius: currentStep.radius,
     });
-  }, [containerRef, currentStep.pad, currentStep.radius, currentStep.target]);
+  }, [containerRef, currentStep.padX, currentStep.padY, currentStep.radius, currentStep.target]);
 
   useLayoutEffect(() => {
     measureTarget();
     const raf = window.requestAnimationFrame(measureTarget);
-    return () => window.cancelAnimationFrame(raf);
+    const settleTimer = window.setTimeout(measureTarget, 90);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(settleTimer);
+    };
   }, [measureTarget]);
 
   useEffect(() => {
     const containerEl = containerRef.current;
+    const targetEl = containerEl?.querySelector(`[data-tour="${currentStep.target}"]`);
     window.addEventListener('resize', measureTarget);
 
     let observer: ResizeObserver | null = null;
     if (containerEl && typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(measureTarget);
       observer.observe(containerEl);
+      if (targetEl) observer.observe(targetEl);
     }
 
     return () => {
       window.removeEventListener('resize', measureTarget);
       observer?.disconnect();
     };
-  }, [containerRef, measureTarget]);
+  }, [containerRef, currentStep.target, measureTarget]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -240,7 +252,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
             height: spot.height,
             borderRadius: spot.radius,
           }}
-          className="anim-tour-ring pointer-events-none absolute border-2 border-[#F24E1E] ring-4 ring-[#F24E1E]/22 transition-all duration-300 ease-out"
+          className="anim-tour-ring pointer-events-none absolute border-2 border-[#F24E1E] ring-4 ring-[#F24E1E]/22"
         />
       )}
 
