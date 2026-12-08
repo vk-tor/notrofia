@@ -166,6 +166,7 @@ export const MinimalNumberColumn: React.FC<MinimalNumberColumnProps> = ({
       {/* Seta Superior Escultural (^) com suporte a toque contínuo (hold-to-repeat) */}
       <button
         type="button"
+        data-no-swipe="true"
         onPointerDown={(e) => {
           e.preventDefault();
           startHold(1);
@@ -174,13 +175,14 @@ export const MinimalNumberColumn: React.FC<MinimalNumberColumnProps> = ({
         onPointerLeave={stopHold}
         onPointerCancel={stopHold}
         aria-label={`Aumentar ${label}`}
-        className="w-24 h-9 flex items-center justify-center text-[#9498A1] hover:text-[#F24E1E] active:-translate-y-1 active:scale-110 transition-all cursor-pointer touch-none"
+        className="w-24 h-9 flex items-center justify-center text-[var(--nf-subtle)] hover:text-[#F24E1E] active:-translate-y-1 active:scale-110 transition-all cursor-pointer touch-none"
       >
         <StepperChevron direction="up" className="w-9 h-3.5" />
       </button>
 
       {/* Bloco do Número Grande + Linha Tracejada */}
       <div
+        data-no-swipe="true"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -201,12 +203,12 @@ export const MinimalNumberColumn: React.FC<MinimalNumberColumnProps> = ({
                 if (e.key === 'Escape') setIsEditing(false);
               }}
               placeholder={isDecimal ? '00,0' : '00'}
-              className="w-[118px] text-center bg-transparent font-numeric text-[52px] leading-none font-semibold tracking-[-0.04em] text-[#161B26] focus:outline-none"
+              className="w-[118px] text-center bg-transparent font-numeric text-[52px] leading-none font-semibold tracking-[-0.04em] text-[var(--nf-ink-strong)] focus:outline-none"
             />
           ) : (
             <span
               key={tickKey}
-              className={`font-numeric text-[52px] leading-none font-semibold tracking-[-0.04em] text-[#161B26] inline-block ${
+              className={`font-numeric text-[52px] leading-none font-semibold tracking-[-0.04em] text-[var(--nf-ink-strong)] inline-block ${
                 tickAnim === 'up' ? 'anim-tick-up' : tickAnim === 'down' ? 'anim-tick-down' : ''
               }`}
             >
@@ -219,7 +221,7 @@ export const MinimalNumberColumn: React.FC<MinimalNumberColumnProps> = ({
         <svg
           viewBox="0 0 80 4"
           className={`w-[74px] h-[4px] mt-2 mb-1 transition-colors duration-200 ${
-            isEditing || isDragging ? 'text-[#F24E1E]' : 'text-[#252B36]'
+            isEditing || isDragging ? 'text-[#F24E1E]' : 'text-[var(--nf-ink)]/75'
           }`}
           fill="none"
         >
@@ -239,6 +241,7 @@ export const MinimalNumberColumn: React.FC<MinimalNumberColumnProps> = ({
       {/* Seta Inferior Escultural (v) com suporte a toque contínuo */}
       <button
         type="button"
+        data-no-swipe="true"
         onPointerDown={(e) => {
           e.preventDefault();
           startHold(-1);
@@ -247,7 +250,7 @@ export const MinimalNumberColumn: React.FC<MinimalNumberColumnProps> = ({
         onPointerLeave={stopHold}
         onPointerCancel={stopHold}
         aria-label={`Diminuir ${label}`}
-        className="w-24 h-9 flex items-center justify-center text-[#9498A1] hover:text-[#F24E1E] active:translate-y-1 active:scale-110 transition-all cursor-pointer touch-none"
+        className="w-24 h-9 flex items-center justify-center text-[var(--nf-subtle)] hover:text-[#F24E1E] active:translate-y-1 active:scale-110 transition-all cursor-pointer touch-none"
       >
         <StepperChevron direction="down" className="w-9 h-3.5" />
       </button>
@@ -261,18 +264,18 @@ export const MinimalNumberColumn: React.FC<MinimalNumberColumnProps> = ({
             onToggleUnit();
           }}
           title="Toque para alternar entre Kg e Placas"
-          className={`group mt-0.5 inline-flex items-center gap-1 font-display text-[17px] font-semibold tracking-[0.01em] text-[#1E2430] hover:text-[#F24E1E] active:scale-95 transition-all cursor-pointer ${contentOpacityClass}`}
+          className={`group mt-0.5 inline-flex items-center gap-1 font-display text-[17px] font-semibold tracking-[0.01em] text-[var(--nf-ink)] hover:text-[#F24E1E] active:scale-95 transition-all cursor-pointer ${contentOpacityClass}`}
         >
           <span
             key={unitPopKey}
-            className="anim-tick-up border-b border-dotted border-[#1E2430]/30 group-hover:border-[#F24E1E]"
+            className="anim-tick-up border-b border-dotted border-[var(--nf-ink)]/30 group-hover:border-[#F24E1E]"
           >
             {label}
           </span>
         </button>
       ) : (
         <span
-          className={`mt-0.5 font-display text-[17px] font-semibold tracking-[0.01em] text-[#1E2430] transition-opacity duration-200 ${contentOpacityClass}`}
+          className={`mt-0.5 font-display text-[17px] font-semibold tracking-[0.01em] text-[var(--nf-ink)] transition-opacity duration-200 ${contentOpacityClass}`}
         >
           {label}
         </span>
@@ -288,13 +291,13 @@ export const MinimalNumberColumn: React.FC<MinimalNumberColumnProps> = ({
                 setShowExtraControl(true);
                 onChangeExtraKg(2);
               }}
-              className="text-[11px] font-medium text-[#1E2430]/40 hover:text-[#F24E1E] transition-colors whitespace-nowrap cursor-pointer"
+              className="text-[11px] font-medium text-[var(--nf-ink)]/45 hover:text-[#F24E1E] transition-colors whitespace-nowrap cursor-pointer"
             >
               + halter / kg
             </button>
           ) : (
             <div
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F24E1E]/10 text-[#E04315] text-[11.5px] font-semibold tabular-nums transition-opacity ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F24E1E]/12 text-[#F24E1E] text-[11.5px] font-semibold tabular-nums transition-opacity ${
                 isInheritedOpacity ? 'opacity-70' : 'opacity-100'
               }`}
             >

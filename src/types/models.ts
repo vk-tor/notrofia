@@ -2,6 +2,7 @@ export type ExerciseType = 'strength' | 'cardio';
 export type WeightUnit = 'kg' | 'plates';
 export type SetTechnique = 'normal' | 'drop' | 'cluster' | 'rest-pause' | 'partials' | 'failure';
 export type ScheduleMode = 'auto-weekly' | 'cyclic';
+export type ThemePreference = 'light' | 'dark' | 'system';
 export type SessionCompletionStatus = 'in_progress' | 'full' | 'partial' | 'free';
 
 export interface CatalogExercise {
@@ -83,6 +84,7 @@ export interface WorkoutSession {
   skippedExerciseIds: string[];
   totalVolumeKg: number;
   totalCardioMin: number;
+  isCardioOnly?: boolean;
   progressionIndexPct?: number;
   activeCursor?: ActiveQueueCursor;
 }
@@ -118,4 +120,5 @@ export interface UserSettings {
   lastCompletedSessionDate?: string;
   activeSessionId?: string;
   hasCompletedOnboarding: boolean;
+  themePreference?: ThemePreference;
 }

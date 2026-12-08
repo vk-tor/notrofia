@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   Upload,
@@ -34,6 +34,7 @@ import type { ScheduleMode } from '../../types/models';
 
 interface PlanImporterModalProps {
   isOpen: boolean;
+  initialTab?: 'routine' | 'history';
   onClose: () => void;
   onImported: () => Promise<void>;
 }
@@ -65,10 +66,17 @@ function serializePlanToDsl(plan: ParsedPlanResult, mode: ScheduleMode): string 
 
 export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
   isOpen,
+  initialTab = 'routine',
   onClose,
   onImported,
 }) => {
-  const [activeTab, setActiveTab] = useState<ImporterTab>('routine');
+  const [activeTab, setActiveTab] = useState<ImporterTab>(initialTab);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
 
   // Estado — Rotina
   const [rawText, setRawText] = useState('');
@@ -301,26 +309,26 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
   const totalExercises = parsedRoutine.workouts.reduce((acc, w) => acc + w.items.length, 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#161F30]/30 backdrop-blur-[2px]">
-      <div className="anim-popover w-full sm:max-w-[410px] h-[94dvh] sm:h-[750px] sm:rounded-[38px] rounded-t-[32px] bg-[#FAF9F5] text-[#161B26] shadow-2xl flex flex-col overflow-hidden ring-1 ring-black/[0.06]">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--nf-overlay)] backdrop-blur-[2px]">
+      <div className="anim-popover w-full sm:max-w-[410px] h-[94dvh] sm:h-[750px] sm:rounded-[38px] rounded-t-[32px] bg-[var(--nf-canvas)] text-[var(--nf-ink-strong)] shadow-2xl flex flex-col overflow-hidden ring-1 ring-[var(--nf-ring)]">
         {/* Header Editorial Limpo */}
         <div className="grid grid-cols-[40px_1fr_40px] items-center px-6 pt-5 pb-2">
           <div />
-          <h2 className="justify-self-center font-display text-[16px] font-bold tracking-[-0.02em] text-[#161F30]">
+          <h2 className="justify-self-center font-display text-[16px] font-bold tracking-[-0.02em] text-[var(--nf-ink)]">
             Importar
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="justify-self-end w-9 h-9 rounded-full flex items-center justify-center text-[#161F30]/60 hover:text-[#161F30] hover:bg-black/[0.04] active:scale-95 transition-all cursor-pointer"
+            className="justify-self-end w-9 h-9 rounded-full flex items-center justify-center text-[var(--nf-ink)]/60 hover:text-[var(--nf-ink)] hover:bg-[var(--nf-ink)]/[0.05] active:scale-95 transition-all cursor-pointer"
           >
             <X className="w-4 h-4 stroke-[2.4]" />
           </button>
         </div>
 
         {/* Abas Underline (Sem caixa pílula pesada) */}
-        <div className="px-6 flex items-center gap-6 border-b border-[#161F30]/[0.08]">
+        <div className="px-6 flex items-center gap-6 border-b border-[var(--nf-hairline)]">
           {(
             [
               { id: 'routine', label: 'Rotina' },
@@ -333,8 +341,8 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
               onClick={() => setActiveTab(t.id)}
               className={`relative py-2.5 font-display text-[13.5px] font-bold transition-colors cursor-pointer ${
                 activeTab === t.id
-                  ? 'text-[#161F30]'
-                  : 'text-[#8A8E96] hover:text-[#161F30]/75'
+                  ? 'text-[var(--nf-ink)]'
+                  : 'text-[var(--nf-subtle)] hover:text-[var(--nf-ink)]/75'
               }`}
             >
               {t.label}
@@ -350,7 +358,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
           <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
             {/* Modo de Agendamento */}
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#8A8E96]">
+              <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--nf-subtle)]">
                 Agenda
               </span>
               <div className="inline-flex items-center gap-4 text-[13px] font-bold">
@@ -359,8 +367,8 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                   onClick={() => handleToggleMode('cyclic')}
                   className={`pb-0.5 border-b-2 transition-colors cursor-pointer ${
                     modeOverride === 'cyclic'
-                      ? 'border-[#F24E1E] text-[#161F30]'
-                      : 'border-transparent text-[#8A8E96] hover:text-[#161F30]'
+                      ? 'border-[#F24E1E] text-[var(--nf-ink)]'
+                      : 'border-transparent text-[var(--nf-subtle)] hover:text-[var(--nf-ink)]'
                   }`}
                 >
                   Cíclico
@@ -370,8 +378,8 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                   onClick={() => handleToggleMode('auto-weekly')}
                   className={`pb-0.5 border-b-2 transition-colors cursor-pointer ${
                     modeOverride === 'auto-weekly'
-                      ? 'border-[#F24E1E] text-[#161F30]'
-                      : 'border-transparent text-[#8A8E96] hover:text-[#161F30]'
+                      ? 'border-[#F24E1E] text-[var(--nf-ink)]'
+                      : 'border-transparent text-[var(--nf-subtle)] hover:text-[var(--nf-ink)]'
                   }`}
                 >
                   Dia da Semana
@@ -385,7 +393,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 <button
                   type="button"
                   onClick={handleInsertExample}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F24E1E]/10 text-[#F24E1E] text-[12px] font-bold hover:bg-[#F24E1E]/15 active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F24E1E]/12 text-[#F24E1E] text-[12px] font-bold hover:bg-[#F24E1E]/18 active:scale-95 transition-all cursor-pointer"
                 >
                   <Dumbbell className="w-3.5 h-3.5" />
                   Exemplo
@@ -394,7 +402,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 <button
                   type="button"
                   onClick={() => routineFileRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#161F30] text-white text-[12px] font-bold hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--nf-ink)] text-[var(--nf-canvas)] text-[12px] font-bold hover:opacity-90 active:scale-95 transition-all cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   Arquivo
@@ -410,7 +418,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCopyPrompt('routine')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#ECEAE4] text-[#161F30] text-[12px] font-bold hover:bg-[#E3E0D8] active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--nf-pill)] text-[var(--nf-ink)] text-[12px] font-bold hover:bg-[var(--nf-pill-hover)] active:scale-95 transition-all cursor-pointer"
                 >
                   {copiedPrompt === 'routine' ? (
                     <Check className="w-3.5 h-3.5 text-[#16A34A]" />
@@ -422,12 +430,12 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
               </div>
 
               {/* Downloads de Modelos (.xlsx / .json) */}
-              <div className="flex items-center gap-4 pt-0.5 text-[11.5px] font-semibold text-[#6E727B]">
-                <span className="text-[#9A9DA6]">Modelos:</span>
+              <div className="flex items-center gap-4 pt-0.5 text-[11.5px] font-semibold text-[var(--nf-muted)]">
+                <span className="text-[var(--nf-subtle)]">Modelos:</span>
                 <button
                   type="button"
                   onClick={downloadRoutineTemplateXlsx}
-                  className="inline-flex items-center gap-1 hover:text-[#161F30] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 hover:text-[var(--nf-ink)] transition-colors cursor-pointer"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-[#16A34A]" />
                   .xlsx
@@ -435,13 +443,13 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 <button
                   type="button"
                   onClick={downloadRoutineTemplateJson}
-                  className="inline-flex items-center gap-1 hover:text-[#161F30] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 hover:text-[var(--nf-ink)] transition-colors cursor-pointer"
                 >
                   <FileJson className="w-3.5 h-3.5 text-[#F24E1E]" />
                   .json
                 </button>
                 {routineFileLabel && (
-                  <span className="ml-auto truncate text-[11px] font-bold text-[#161F30]">
+                  <span className="ml-auto truncate text-[11px] font-bold text-[var(--nf-ink)]">
                     {routineFileLabel}
                   </span>
                 )}
@@ -460,14 +468,14 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                     ? `# Push (segunda, quinta)\nSupino Inclinado | 3\nElevação Lateral na Polia | 3 | placas\n\n# Pull (terça, sexta)\nPuxada Frontal | 3 | placas`
                     : `# Push\nSupino Inclinado | 3\nElevação Lateral na Polia | 3 | placas\n\n# Pull\nPuxada Frontal | 3 | placas\n\n(Ou cole JSON / suba .xlsx)`
                 }
-                className="w-full resize-none bg-[#F1EFE9] rounded-2xl p-3.5 font-mono text-[12px] leading-relaxed text-[#161F30] placeholder:text-[#161F30]/30 focus:outline-none focus:ring-2 focus:ring-[#F24E1E]/30"
+                className="w-full resize-none bg-[var(--nf-input)] rounded-2xl p-3.5 font-mono text-[12px] leading-relaxed text-[var(--nf-ink)] placeholder:text-[var(--nf-ink)]/30 focus:outline-none focus:ring-2 focus:ring-[#F24E1E]/35"
               />
 
-              <div className="flex items-center justify-between text-[11.5px] text-[#6E727B]">
-                <span className="font-mono text-[10.5px] text-[#8A8E96]">
+              <div className="flex items-center justify-between text-[11.5px] text-[var(--nf-muted)]">
+                <span className="font-mono text-[10.5px] text-[var(--nf-subtle)]">
                   .xlsx · .json · .csv · texto
                 </span>
-                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-[#161F30]">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-[var(--nf-ink)]">
                   <input
                     type="checkbox"
                     checked={replaceExisting}
@@ -485,8 +493,8 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
 
             {/* Visualização Semanal por Dia da Semana (quando modo = Dia da Semana) */}
             {modeOverride === 'auto-weekly' && parsedRoutine.workouts.length > 0 && (
-              <div className="pt-4 border-t border-[#161F30]/[0.08] space-y-2.5">
-                <div className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#8A8E96]">
+              <div className="pt-4 border-t border-[var(--nf-hairline)] space-y-2.5">
+                <div className="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--nf-subtle)]">
                   Semana
                 </div>
                 <div className="grid grid-cols-7 gap-1">
@@ -497,7 +505,9 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                       <div
                         key={label}
                         className={`py-2 px-1 rounded-xl text-center transition-colors ${
-                          hasWorkout ? 'bg-[#161F30] text-white' : 'bg-[#F1EFE9] text-[#9A9DA6]'
+                          hasWorkout
+                            ? 'bg-[var(--nf-ink)] text-[var(--nf-canvas)]'
+                            : 'bg-[var(--nf-input)] text-[var(--nf-subtle)]'
                         }`}
                       >
                         <div className="text-[10px] font-bold uppercase tracking-wide opacity-75">
@@ -513,22 +523,22 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
               </div>
             )}
 
-            {/* Pré-visualização Editorial da Rotina (Sem caixas brancas genéricas) */}
+            {/* Pré-visualização Editorial da Rotina */}
             {parsedRoutine.workouts.length > 0 && (
-              <div className="pt-4 border-t border-[#161F30]/[0.08] space-y-5">
+              <div className="pt-4 border-t border-[var(--nf-hairline)] space-y-5">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#8A8E96]">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--nf-subtle)]">
                     Prévia
                   </span>
-                  <span className="font-numeric text-[12px] font-semibold text-[#6E727B]">
+                  <span className="font-numeric text-[12px] font-semibold text-[var(--nf-muted)]">
                     {parsedRoutine.workouts.length} treinos · {totalExercises} exercícios
                   </span>
                 </div>
 
                 {parsedRoutine.workouts.map((w, idx) => (
                   <div key={`${w.name}-${idx}`} className="space-y-1.5">
-                    <div className="flex items-baseline justify-between pb-1 border-b border-[#161F30]/[0.10]">
-                      <span className="font-display text-[15px] font-bold text-[#161F30]">
+                    <div className="flex items-baseline justify-between pb-1 border-b border-[var(--nf-hairline)]">
+                      <span className="font-display text-[15px] font-bold text-[var(--nf-ink)]">
                         {w.name}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -537,25 +547,25 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                             {w.assignedDaysOfWeek.map((d) => WEEKDAY_SHORT[d]).join(' · ')}
                           </span>
                         ) : (
-                          <span className="font-numeric text-[11px] font-semibold text-[#8A8E96]">
+                          <span className="font-numeric text-[11px] font-semibold text-[var(--nf-subtle)]">
                             Dia #{idx + 1}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="divide-y divide-[#161F30]/[0.05]">
+                    <div className="divide-y divide-[var(--nf-hairline)]">
                       {w.items.map((it, iIdx) => (
                         <div
                           key={`${it.name}-${iIdx}`}
                           className="py-1.5 flex items-center justify-between text-[12.5px]"
                         >
-                          <span className="font-medium text-[#2B303B] truncate pr-3">
+                          <span className="font-medium text-[var(--nf-ink)]/85 truncate pr-3">
                             {it.name}
                           </span>
                           <div className="flex items-center gap-2 shrink-0">
                             {it.type === 'cardio' ? (
-                              <span className="inline-flex items-center gap-1 text-amber-700 font-numeric font-bold text-[11.5px]">
+                              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-numeric font-bold text-[11.5px]">
                                 <Flame className="w-3 h-3" />
                                 {it.targetDurationMin || 20}m
                               </span>
@@ -567,7 +577,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                                     pl
                                   </span>
                                 )}
-                                <span className="font-numeric font-bold text-[#161F30] text-[12px]">
+                                <span className="font-numeric font-bold text-[var(--nf-ink)] text-[12px]">
                                   {it.targetSets}×
                                 </span>
                               </>
@@ -591,7 +601,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 <button
                   type="button"
                   onClick={() => historyFileRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#161F30] text-white text-[12px] font-bold hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--nf-ink)] text-[var(--nf-canvas)] text-[12px] font-bold hover:opacity-90 active:scale-95 transition-all cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   Arquivo
@@ -607,7 +617,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCopyPrompt('history')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#ECEAE4] text-[#161F30] text-[12px] font-bold hover:bg-[#E3E0D8] active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--nf-pill)] text-[var(--nf-ink)] text-[12px] font-bold hover:bg-[var(--nf-pill-hover)] active:scale-95 transition-all cursor-pointer"
                 >
                   {copiedPrompt === 'history' ? (
                     <Check className="w-3.5 h-3.5 text-[#16A34A]" />
@@ -618,12 +628,12 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center gap-4 pt-0.5 text-[11.5px] font-semibold text-[#6E727B]">
-                <span className="text-[#9A9DA6]">Modelos:</span>
+              <div className="flex items-center gap-4 pt-0.5 text-[11.5px] font-semibold text-[var(--nf-muted)]">
+                <span className="text-[var(--nf-subtle)]">Modelos:</span>
                 <button
                   type="button"
                   onClick={downloadHistoryTemplateXlsx}
-                  className="inline-flex items-center gap-1 hover:text-[#161F30] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 hover:text-[var(--nf-ink)] transition-colors cursor-pointer"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-[#16A34A]" />
                   .xlsx
@@ -631,13 +641,13 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 <button
                   type="button"
                   onClick={downloadHistoryTemplateJson}
-                  className="inline-flex items-center gap-1 hover:text-[#161F30] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 hover:text-[var(--nf-ink)] transition-colors cursor-pointer"
                 >
                   <FileJson className="w-3.5 h-3.5 text-[#F24E1E]" />
                   .json
                 </button>
                 {historyFileLabel && (
-                  <span className="ml-auto truncate text-[11px] font-bold text-[#161F30]">
+                  <span className="ml-auto truncate text-[11px] font-bold text-[var(--nf-ink)]">
                     {historyFileLabel}
                   </span>
                 )}
@@ -653,7 +663,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 }}
                 rows={7}
                 placeholder={`{\n  "history": [\n    { "date": "2026-11-13", "workout": "Push", "exercise": "Supino Inclinado", "set": 1, "reps": 8, "weight": 30, "unit": "kg" }\n  ]\n}\n\n(Ou suba .xlsx / backup .json do Notrofia)`}
-                className="w-full resize-none bg-[#F1EFE9] rounded-2xl p-3.5 font-mono text-[12px] leading-relaxed text-[#161F30] placeholder:text-[#161F30]/30 focus:outline-none focus:ring-2 focus:ring-[#F24E1E]/30"
+                className="w-full resize-none bg-[var(--nf-input)] rounded-2xl p-3.5 font-mono text-[12px] leading-relaxed text-[var(--nf-ink)] placeholder:text-[var(--nf-ink)]/30 focus:outline-none focus:ring-2 focus:ring-[#F24E1E]/35"
               />
 
               {(historyError || parsedHistory.warnings.length > 0) && (
@@ -665,12 +675,12 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
 
             {/* Prévia do Histórico Detectado */}
             {canImportHistory && (
-              <div className="pt-4 border-t border-[#161F30]/[0.08] space-y-3">
+              <div className="pt-4 border-t border-[var(--nf-hairline)] space-y-3">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#8A8E96]">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--nf-subtle)]">
                     Detectado
                   </span>
-                  <span className="font-numeric text-[12px] font-bold text-[#161F30]">
+                  <span className="font-numeric text-[12px] font-bold text-[var(--nf-ink)]">
                     {parsedHistory.isFullNotrofiaBackup
                       ? `Backup Notrofia · ${parsedHistory.sessionCount} sessões`
                       : `${parsedHistory.sessionCount} sessões · ${parsedHistory.entries.length} séries`}
@@ -678,19 +688,19 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
                 </div>
 
                 {!parsedHistory.isFullNotrofiaBackup && historySessionPreview.length > 0 && (
-                  <div className="divide-y divide-[#161F30]/[0.06]">
+                  <div className="divide-y divide-[var(--nf-hairline)]">
                     {historySessionPreview.map((s) => (
                       <div
                         key={`${s.date}-${s.workout}`}
                         className="py-2 flex items-center justify-between text-[12.5px]"
                       >
                         <div>
-                          <span className="font-bold text-[#161F30]">{s.workout}</span>
-                          <span className="font-numeric text-[#8A8E96] ml-2 text-[11.5px]">
+                          <span className="font-bold text-[var(--nf-ink)]">{s.workout}</span>
+                          <span className="font-numeric text-[var(--nf-subtle)] ml-2 text-[11.5px]">
                             {s.date}
                           </span>
                         </div>
-                        <span className="font-numeric font-bold text-[#161F30] text-[12px]">
+                        <span className="font-numeric font-bold text-[var(--nf-ink)] text-[12px]">
                           {s.sets} séries
                         </span>
                       </div>
@@ -703,7 +713,7 @@ export const PlanImporterModal: React.FC<PlanImporterModalProps> = ({
         )}
 
         {/* Rodapé de Confirmação */}
-        <div className="px-6 py-4 border-t border-[#161F30]/[0.08] bg-[#FAF9F5]">
+        <div className="px-6 py-4 border-t border-[var(--nf-hairline)] bg-[var(--nf-canvas)]">
           {activeTab === 'routine' ? (
             <button
               type="button"

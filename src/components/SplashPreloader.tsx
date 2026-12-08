@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTheme } from '../hooks/useTheme';
 
 interface SplashPreloaderProps {
   onComplete: () => void;
@@ -6,6 +7,9 @@ interface SplashPreloaderProps {
 
 export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) => {
   const [exiting, setExiting] = useState(false);
+  const { resolvedTheme } = useTheme();
+  const ink = resolvedTheme === 'dark' ? '#FAF9F5' : '#161F30';
+  const padFill = resolvedTheme === 'dark' ? '#161F30' : '#FFFFFF';
 
   useEffect(() => {
     const exitTimer = setTimeout(() => {
@@ -24,7 +28,7 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
 
   return (
     <div
-      className={`absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#FAF9F5] select-none transition-all duration-350 ease-out ${
+      className={`absolute inset-0 z-50 flex flex-col items-center justify-center bg-[var(--nf-canvas)] select-none transition-all duration-350 ease-out ${
         exiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
@@ -32,7 +36,7 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
         {/* Halo coral sutil ao fundo */}
         <div className="anim-splash-glow absolute -top-2 w-36 h-36 rounded-full bg-[#F24E1E]/14 blur-2xl pointer-events-none" />
 
-        {/* Composição Animada Passo a Passo da Logo Finalista A:
+        {/* Composição Animada Passo a Passo da Logo:
             1) Barra diagonal surge -> 2) Anilhas deslizam e travam -> 3) Caderno entra por cima + 3 argolas -> 4) "N" é escrito ao vivo */}
         <div className="anim-logo-settle relative w-36 h-36 flex items-center justify-center">
           <svg viewBox="0 0 160 160" fill="none" className="w-full h-full overflow-visible">
@@ -53,25 +57,20 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
 
             {/* PASSO 1 & 2: BARRA OLÍMPICA DIAGONAL + ANILHAS ENTRANDO PELAS PONTAS */}
             <g transform="translate(80 84) rotate(-34)">
-              {/* Barra central esticando */}
               <g className="anim-bar-expand">
-                <rect x="-70" y="-4.2" width="140" height="8.4" rx="4.2" fill="#161F30" />
+                <rect x="-70" y="-4.2" width="140" height="8.4" rx="4.2" fill={ink} />
               </g>
-
-              {/* Anilhas Internas (maiores) entrando primeiro */}
               <g className="anim-plate-l1">
-                <rect x="-50" y="-22" width="10.5" height="44" rx="5.2" fill="#161F30" />
+                <rect x="-50" y="-22" width="10.5" height="44" rx="5.2" fill={ink} />
               </g>
               <g className="anim-plate-r1">
-                <rect x="39.5" y="-22" width="10.5" height="44" rx="5.2" fill="#161F30" />
+                <rect x="39.5" y="-22" width="10.5" height="44" rx="5.2" fill={ink} />
               </g>
-
-              {/* Anilhas Externas (menores) deslizando e encaixando logo em seguida */}
               <g className="anim-plate-l2">
-                <rect x="-63.5" y="-14.5" width="9.5" height="29" rx="4.7" fill="#161F30" />
+                <rect x="-63.5" y="-14.5" width="9.5" height="29" rx="4.7" fill={ink} />
               </g>
               <g className="anim-plate-r2">
-                <rect x="54" y="-14.5" width="9.5" height="29" rx="4.7" fill="#161F30" />
+                <rect x="54" y="-14.5" width="9.5" height="29" rx="4.7" fill={ink} />
               </g>
             </g>
 
@@ -84,18 +83,17 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
                   width="68"
                   height="88"
                   rx="12"
-                  fill="#FFFFFF"
-                  stroke="#161F30"
+                  fill={padFill}
+                  stroke={ink}
                   strokeWidth="6.2"
                 />
               </g>
 
-              {/* 3 Argolas com furos coral encaixando em cascata no topo */}
               <g className="anim-ring-1">
                 <circle cx="60" cy="48.5" r="6" fill="#F24E1E" />
                 <path
                   d="M53.5 36.5 C53.5 23.5 64 23.5 64 36.5 C64 43 62.5 47.5 60 49"
-                  stroke="#161F30"
+                  stroke={ink}
                   strokeWidth="5.4"
                   strokeLinecap="round"
                 />
@@ -104,7 +102,7 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
                 <circle cx="80" cy="48.5" r="6" fill="#F24E1E" />
                 <path
                   d="M73.5 36.5 C73.5 23.5 84 23.5 84 36.5 C84 43 82.5 47.5 80 49"
-                  stroke="#161F30"
+                  stroke={ink}
                   strokeWidth="5.4"
                   strokeLinecap="round"
                 />
@@ -113,7 +111,7 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
                 <circle cx="100" cy="48.5" r="6" fill="#F24E1E" />
                 <path
                   d="M93.5 36.5 C93.5 23.5 104 23.5 104 36.5 C104 43 102.5 47.5 100 49"
-                  stroke="#161F30"
+                  stroke={ink}
                   strokeWidth="5.4"
                   strokeLinecap="round"
                 />
@@ -132,14 +130,14 @@ export const SplashPreloader: React.FC<SplashPreloaderProps> = ({ onComplete }) 
 
         {/* Assinatura Tipográfica Notrofia */}
         <div className="mt-2.5 overflow-hidden flex items-baseline gap-0.5">
-          <h1 className="anim-splash-word font-display text-[28px] font-extrabold text-[#161F30] leading-none">
+          <h1 className="anim-splash-word font-display text-[28px] font-extrabold text-[var(--nf-ink)] leading-none">
             Notrofia
           </h1>
           <span className="anim-splash-word inline-block w-2 h-2 rounded-full bg-[#F24E1E] ml-0.5" />
         </div>
 
         {/* Barra de pré-carregamento minimalista */}
-        <div className="mt-5 w-24 h-[2.5px] rounded-full bg-[#161F30]/10 overflow-hidden">
+        <div className="mt-5 w-24 h-[2.5px] rounded-full bg-[var(--nf-ink)]/12 overflow-hidden">
           <div className="anim-splash-bar h-full w-full rounded-full bg-gradient-to-r from-[#FF6B38] to-[#F24E1E]" />
         </div>
       </div>
