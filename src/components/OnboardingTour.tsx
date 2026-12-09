@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 
 export const ONBOARDING_STORAGE_KEY = 'notrofia-onboarding-done';
@@ -14,7 +13,8 @@ interface OnboardingTourProps {
 interface TourStepDef {
   target: string;
   padX: number;
-  padY: number;
+  padTop: number;
+  padBottom: number;
   radius: number;
   title: string;
   body: string;
@@ -31,6 +31,54 @@ interface SpotlightMetrics {
   radius: number;
 }
 
+/**
+ * Seta orgânica em traço contínuo ligando a anotação editorial diretamente ao alvo.
+ */
+function buildHandDrawnArrow(
+  spot: SpotlightMetrics,
+  placeBelow: boolean
+): { curve: string; head: string } {
+  const targetX = Math.max(28, Math.min(spot.containerWidth - 28, spot.x + spot.width / 2));
+
+  if (placeBelow) {
+    const anchorX = Math.max(56, Math.min(spot.containerWidth - 56, targetX - 52));
+    const startY = spot.y + spot.height + 50;
+    const endY = spot.y + spot.height + 10;
+    const ctrlX = (anchorX + targetX) / 2 - 14;
+    const ctrlY = (startY + endY) / 2 + 4;
+
+    const angle = Math.atan2(endY - ctrlY, targetX - ctrlX);
+    const headLen = 8.5;
+    const h1x = targetX - headLen * Math.cos(angle - 0.52);
+    const h1y = endY - headLen * Math.sin(angle - 0.52);
+    const h2x = targetX - headLen * Math.cos(angle + 0.52);
+    const h2y = endY - headLen * Math.sin(angle + 0.52);
+
+    return {
+      curve: `M ${anchorX.toFixed(1)} ${startY.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${targetX.toFixed(1)} ${endY.toFixed(1)}`,
+      head: `M ${h1x.toFixed(1)} ${h1y.toFixed(1)} L ${targetX.toFixed(1)} ${endY.toFixed(1)} L ${h2x.toFixed(1)} ${h2y.toFixed(1)}`,
+    };
+  }
+
+  const anchorX = Math.max(64, Math.min(spot.containerWidth - 56, targetX - 88));
+  const startY = spot.y - 52;
+  const endY = spot.y - 10;
+  const ctrlX = (anchorX + targetX) / 2 + 16;
+  const ctrlY = (startY + endY) / 2 - 4;
+
+  const angle = Math.atan2(endY - ctrlY, targetX - ctrlX);
+  const headLen = 8.5;
+  const h1x = targetX - headLen * Math.cos(angle - 0.52);
+  const h1y = endY - headLen * Math.sin(angle - 0.52);
+  const h2x = targetX - headLen * Math.cos(angle + 0.52);
+  const h2y = endY - headLen * Math.sin(angle + 0.52);
+
+  return {
+    curve: `M ${anchorX.toFixed(1)} ${startY.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${targetX.toFixed(1)} ${endY.toFixed(1)}`,
+    head: `M ${h1x.toFixed(1)} ${h1y.toFixed(1)} L ${targetX.toFixed(1)} ${endY.toFixed(1)} L ${h2x.toFixed(1)} ${h2y.toFixed(1)}`,
+  };
+}
+
 export const OnboardingTour: React.FC<OnboardingTourProps> = ({
   containerRef,
   hasRoutineDefined,
@@ -44,47 +92,34 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
 
   const steps: TourStepDef[] = [
     {
-      target: 'top-right-action',
-      padX: 6,
-      padY: 6,
+      target: 'exercise-area',
+      padX: 14,
+      padTop: 10,
+      padBottom: 14,
       radius: 18,
-      title: hasRoutineDefined ? 'Sequência e biblioteca' : 'Comece com sua ficha',
+      title: 'Escolha o exercício',
       body: hasRoutineDefined
-        ? 'Acompanhe seus dias seguidos de treino, explore a Biblioteca de treinos ou importe novas planilhas por aqui.'
-        : 'Já tem treino? Importe Excel, texto ou prompt de IA por aqui — ou escolha uma ficha pronta na Biblioteca.',
+        ? 'Toque aqui para trocar de exercício ou deslize para o lado para seguir sua ficha.'
+        : 'Toque aqui para digitar o exercício. Se ainda não tem ficha, escolha um treino pronto.',
       showLibraryCta: !hasRoutineDefined && Boolean(onOpenLibrary),
     },
     {
-      target: 'exercise-area',
-      padX: 10,
-      padY: 10,
-      radius: 18,
-      title: 'Escolha o exercício',
-      body: 'Toque para buscar entre +890 exercícios em português. Com uma ficha ativa, deslize para o lado para avançar na fila.',
-    },
-    {
       target: 'metrics-area',
-      padX: 4,
-      padY: 16,
-      radius: 22,
-      title: 'Ajuste reps e carga',
-      body: 'Use as setas ou toque direto no número para digitar. Toque em Kg para alternar para Placas de máquina.',
-    },
-    {
-      target: 'techniques-btn',
       padX: 6,
-      padY: 6,
-      radius: 20,
-      title: 'Técnicas e observações',
-      body: 'Marque Drop-set, Rest-Pause, Cluster, até a falha ou anote observações rápidas para a série.',
+      padTop: 6,
+      padBottom: 18,
+      radius: 22,
+      title: 'Coloque reps e peso',
+      body: 'Use as setas ou toque direto no número. Toque em Kg se o aparelho for em placas.',
     },
     {
       target: 'register-cta',
-      padX: 6,
-      padY: 6,
-      radius: 16,
-      title: 'Registre em 1 toque',
-      body: 'Salve cada série aqui e avance automaticamente. Toque na logo no topo esquerdo para relatórios, tema e ajustes.',
+      padX: 8,
+      padTop: 8,
+      padBottom: 8,
+      radius: 18,
+      title: 'Toque para salvar',
+      body: 'Cada toque registra uma série. No topo ficam seu histórico, ajustes e suas fichas.',
     },
   ];
 
@@ -106,13 +141,13 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
 
     const tRect = targetEl.getBoundingClientRect();
     const rawX = tRect.left - cRect.left - currentStep.padX;
-    const rawY = tRect.top - cRect.top - currentStep.padY;
-    const x = Math.max(4, rawX);
-    const y = Math.max(4, rawY);
-    const maxW = Math.max(24, cRect.width - x - 4);
-    const maxH = Math.max(24, cRect.height - y - 4);
+    const rawY = tRect.top - cRect.top - currentStep.padTop;
+    const x = Math.max(6, rawX);
+    const y = Math.max(6, rawY);
+    const maxW = Math.max(24, cRect.width - x - 6);
+    const maxH = Math.max(24, cRect.height - y - 6);
     const width = Math.min(tRect.width + currentStep.padX * 2, maxW);
-    const height = Math.min(tRect.height + currentStep.padY * 2, maxH);
+    const height = Math.min(tRect.height + currentStep.padTop + currentStep.padBottom, maxH);
 
     setSpot({
       containerWidth: cRect.width,
@@ -123,7 +158,14 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
       height,
       radius: currentStep.radius,
     });
-  }, [containerRef, currentStep.padX, currentStep.padY, currentStep.radius, currentStep.target]);
+  }, [
+    containerRef,
+    currentStep.padBottom,
+    currentStep.padTop,
+    currentStep.padX,
+    currentStep.radius,
+    currentStep.target,
+  ]);
 
   useLayoutEffect(() => {
     measureTarget();
@@ -138,17 +180,25 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
   useEffect(() => {
     const containerEl = containerRef.current;
     const targetEl = containerEl?.querySelector(`[data-tour="${currentStep.target}"]`);
-    window.addEventListener('resize', measureTarget);
+    let resizeSettle: number | null = null;
+    const handleResize = () => {
+      measureTarget();
+      window.requestAnimationFrame(measureTarget);
+      if (resizeSettle !== null) window.clearTimeout(resizeSettle);
+      resizeSettle = window.setTimeout(measureTarget, 160);
+    };
+    window.addEventListener('resize', handleResize);
 
     let observer: ResizeObserver | null = null;
     if (containerEl && typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(measureTarget);
+      observer = new ResizeObserver(handleResize);
       observer.observe(containerEl);
       if (targetEl) observer.observe(targetEl);
     }
 
     return () => {
-      window.removeEventListener('resize', measureTarget);
+      window.removeEventListener('resize', handleResize);
+      if (resizeSettle !== null) window.clearTimeout(resizeSettle);
       observer?.disconnect();
     };
   }, [containerRef, currentStep.target, measureTarget]);
@@ -183,32 +233,29 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
     setStepIndex((prev) => Math.max(0, prev - 1));
   };
 
-  const scrimFill = isDark ? 'rgba(6, 9, 16, 0.78)' : 'rgba(22, 31, 48, 0.56)';
+  const scrimFill = isDark ? 'rgba(8, 12, 20, 0.90)' : 'rgba(17, 22, 34, 0.86)';
 
-  // Posiciona o card acima ou abaixo do destaque sem nunca cobrir o botão focado
-  let cardStyle: React.CSSProperties = { top: '50%', transform: 'translateY(-50%)' };
+  // Posiciona o texto diretamente sobre o véu escuro, sempre na área livre longe do alvo
+  let textStyle: React.CSSProperties = { top: '50%', transform: 'translateY(-50%)' };
   let placeBelow = true;
-  let caretLeftPx = 48;
 
   if (spot) {
     const spaceBelow = spot.containerHeight - (spot.y + spot.height);
     const spaceAbove = spot.y;
-    placeBelow = spaceBelow >= 210 || spaceBelow >= spaceAbove;
+    placeBelow = spaceBelow >= 230 || spaceBelow >= spaceAbove;
 
     if (placeBelow) {
-      cardStyle = {
-        top: Math.min(spot.containerHeight - 200, Math.round(spot.y + spot.height + 14)),
+      textStyle = {
+        top: Math.min(spot.containerHeight - 196, Math.round(spot.y + spot.height + 60)),
       };
     } else {
-      cardStyle = {
-        bottom: Math.max(12, Math.round(spot.containerHeight - spot.y + 14)),
+      textStyle = {
+        bottom: Math.max(24, Math.round(spot.containerHeight - spot.y + 62)),
       };
     }
-
-    const targetCenterX = spot.x + spot.width / 2;
-    const cardInnerWidth = Math.max(120, spot.containerWidth - 32);
-    caretLeftPx = Math.round(Math.max(20, Math.min(cardInnerWidth - 32, targetCenterX - 16 - 6)));
   }
+
+  const arrow = spot ? buildHandDrawnArrow(spot, placeBelow) : null;
 
   return (
     <div
@@ -217,8 +264,8 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
       aria-label="Tutorial guiado do Notrofia"
       className="absolute inset-0 z-50 select-none overflow-hidden"
     >
-      {/* Fundo escurecido com recorte dinâmico sobre o alvo */}
-      <svg className="absolute inset-0 w-full h-full pointer-events-auto" onClick={onFinish}>
+      {/* Véu editorial escuro com recorte limpo sobre o controle real */}
+      <svg className="absolute inset-0 w-full h-full pointer-events-auto">
         <defs>
           <mask id="nf-tour-cutout">
             <rect width="100%" height="100%" fill="#FFFFFF" />
@@ -234,70 +281,77 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
             )}
           </mask>
         </defs>
-        <rect
-          width="100%"
-          height="100%"
-          fill={scrimFill}
-          mask="url(#nf-tour-cutout)"
-        />
-      </svg>
 
-      {/* Anel luminoso coral em torno do controle destacado */}
-      {spot && (
-        <div
-          style={{
-            left: spot.x,
-            top: spot.y,
-            width: spot.width,
-            height: spot.height,
-            borderRadius: spot.radius,
-          }}
-          className="anim-tour-ring pointer-events-none absolute border-2 border-[#F24E1E] ring-4 ring-[#F24E1E]/22"
-        />
-      )}
+        <rect width="100%" height="100%" fill={scrimFill} mask="url(#nf-tour-cutout)" />
 
-      {/* Cartão editorial do passo atual */}
-      <div
-        key={`tour-card-${stepIndex}`}
-        style={cardStyle}
-        onClick={(e) => e.stopPropagation()}
-        className="anim-tour-card absolute left-4 right-4 rounded-[22px] bg-[var(--nf-surface)] text-[var(--nf-ink)] p-4 shadow-[0_20px_44px_-10px_rgba(10,14,23,0.48)] ring-1 ring-[var(--nf-ring)] z-10"
-      >
-        {/* Seta indicativa alinhada ao alvo */}
+        {/* Filete sutil ao redor do recorte — sem brilho neon genérico */}
         {spot && (
-          <span
-            style={{ left: caretLeftPx }}
-            className={`pointer-events-none absolute w-3 h-3 rotate-45 bg-[var(--nf-surface)] ${
-              placeBelow
-                ? '-top-1.5 border-l border-t border-[var(--nf-ring)]'
-                : '-bottom-1.5 border-r border-b border-[var(--nf-ring)]'
-            }`}
+          <rect
+            x={spot.x}
+            y={spot.y}
+            width={spot.width}
+            height={spot.height}
+            rx={spot.radius}
+            fill={isDark ? 'rgba(250, 249, 245, 0.04)' : 'rgba(250, 249, 245, 0.06)'}
+            stroke="rgba(250, 249, 245, 0.30)"
+            strokeWidth="1.25"
           />
         )}
 
-        {/* Linha superior: indicador numérico + Pular sempre acessível */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F24E1E]/12 text-[#F24E1E] font-numeric text-[11px] font-bold tracking-tight">
-            {stepIndex + 1} de {steps.length}
+        {/* Seta curva manual desenhada da anotação até o elemento em foco */}
+        {arrow && (
+          <g key={`arrow-${stepIndex}`} className="pointer-events-none">
+            <path
+              d={arrow.curve}
+              pathLength={100}
+              fill="none"
+              stroke="#FAF9F5"
+              strokeOpacity="0.88"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="anim-tour-arrow"
+            />
+            <path
+              d={arrow.head}
+              fill="none"
+              stroke="#FAF9F5"
+              strokeOpacity="0.88"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="anim-tour-arrowhead"
+            />
+          </g>
+        )}
+      </svg>
+
+      {/* Anotação editorial direta sobre o véu — zero card genérico */}
+      <div
+        key={`tour-step-${stepIndex}`}
+        style={textStyle}
+        className="anim-tour-text absolute inset-x-7 z-10 flex flex-col items-start text-left"
+      >
+        <div className="w-full flex items-center justify-between gap-4">
+          <span className="font-numeric text-[11px] font-bold tracking-[0.16em] text-[#FF6B3D]">
+            0{stepIndex + 1} / 0{steps.length}
           </span>
           <button
             type="button"
             onClick={onFinish}
-            className="px-2 py-1 -mr-1 rounded-lg text-[12px] font-semibold text-[var(--nf-muted)] hover:text-[var(--nf-ink)] hover:bg-[var(--nf-pill)]/60 transition-colors cursor-pointer"
+            className="px-2 py-1 -mr-2 text-[13px] font-medium text-[#FAF9F5]/70 hover:text-[#FAF9F5] active:scale-95 transition-all cursor-pointer"
           >
             Pular
           </button>
         </div>
 
-        {/* Conteúdo conciso do passo */}
-        <h3 className="mt-2 font-display text-[16px] font-bold tracking-[-0.02em] text-[var(--nf-ink)]">
+        <h3 className="mt-1.5 font-display text-[23px] font-bold tracking-[-0.03em] leading-[1.15] text-[#FAF9F5]">
           {currentStep.title}
         </h3>
-        <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--nf-muted)]">
+
+        <p className="mt-2 text-[14px] leading-[1.5] text-[#FAF9F5]/80 max-w-[300px]">
           {currentStep.body}
         </p>
 
-        {/* Atalho opcional direto para a Biblioteca no Passo 1 */}
         {currentStep.showLibraryCta && onOpenLibrary && (
           <button
             type="button"
@@ -305,48 +359,34 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
               onFinish();
               onOpenLibrary();
             }}
-            className="mt-2.5 inline-flex items-center gap-1 text-[12px] font-bold text-[#F24E1E] hover:opacity-80 active:scale-95 transition-all cursor-pointer"
+            className="mt-3 text-[13px] font-semibold text-[#FF7A4D] underline underline-offset-4 decoration-[#FF7A4D]/55 hover:text-[#FF926B] active:scale-95 transition-all cursor-pointer"
           >
-            <span>Abrir biblioteca de treinos</span>
-            <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
+            Ver treinos prontos
           </button>
         )}
 
-        {/* Rodapé com micro-dots + navegação */}
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5" aria-hidden="true">
-            {steps.map((s, idx) => (
-              <span
-                key={s.target}
-                className={`h-[4px] rounded-full transition-all duration-300 ${
-                  idx === stepIndex
-                    ? 'w-4 bg-[#F24E1E]'
-                    : idx < stepIndex
-                    ? 'w-[5px] bg-[#F24E1E]/45'
-                    : 'w-[5px] bg-[var(--nf-ink)]/18'
-                }`}
-              />
-            ))}
-          </div>
+        <div className="mt-5 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={handleNext}
+            className={`px-5 py-2.5 rounded-full font-display font-bold text-[13px] tracking-[-0.01em] active:scale-95 transition-all cursor-pointer ${
+              isLastStep
+                ? 'bg-[#F24E1E] text-white shadow-[0_10px_24px_-6px_rgba(242,78,30,0.55)] hover:brightness-105'
+                : 'bg-[#FAF9F5] text-[#111622] hover:bg-white'
+            }`}
+          >
+            {isLastStep ? 'Começar' : 'Próximo'}
+          </button>
 
-          <div className="flex items-center gap-2">
-            {stepIndex > 0 && (
-              <button
-                type="button"
-                onClick={handlePrev}
-                className="px-3 py-2 rounded-[12px] text-[12.5px] font-semibold text-[var(--nf-muted)] hover:text-[var(--nf-ink)] hover:bg-[var(--nf-pill)]/70 active:scale-95 transition-all cursor-pointer"
-              >
-                Voltar
-              </button>
-            )}
+          {stepIndex > 0 && (
             <button
               type="button"
-              onClick={handleNext}
-              className="px-4 py-2 rounded-[12px] bg-gradient-to-b from-[#F85A28] to-[#EB4615] hover:brightness-105 text-white font-display font-semibold text-[12.5px] shadow-[0_6px_14px_-4px_rgba(242,78,30,0.42)] active:scale-95 transition-all cursor-pointer"
+              onClick={handlePrev}
+              className="px-2 py-2 text-[13px] font-medium text-[#FAF9F5]/62 hover:text-[#FAF9F5] active:scale-95 transition-all cursor-pointer"
             >
-              {isLastStep ? 'Começar' : 'Próximo'}
+              Voltar
             </button>
-          </div>
+          )}
         </div>
       </div>
     </div>
