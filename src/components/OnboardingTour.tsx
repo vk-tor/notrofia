@@ -144,8 +144,8 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
       padTop: 0,
       padBottom: 0,
       radius: 0,
-      title: 'O ferro não lembra o que você levantou semana passada.',
-      body: 'Mas o seu caderno lembra. Bom treino.',
+      title: 'Entendido? Agora é hora da progressão de carga.',
+      body: 'Uma série bem feita de cada vez. Bom treino.',
     },
   ];
 
