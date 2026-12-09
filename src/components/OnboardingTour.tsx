@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useTheme } from '../hooks/useTheme';
+import { NotrofiaEmblemIcon } from './NotrofiaIcons';
 
 export const ONBOARDING_STORAGE_KEY = 'notrofia-onboarding-done';
 
@@ -8,10 +9,11 @@ interface OnboardingTourProps {
   hasRoutineDefined: boolean;
   onFinish: () => void;
   onOpenLibrary?: () => void;
+  onOpenImporter?: () => void;
 }
 
 interface TourStepDef {
-  target: string;
+  target: string | null;
   padX: number;
   padTop: number;
   padBottom: number;
@@ -19,6 +21,7 @@ interface TourStepDef {
   title: string;
   body: string;
   showLibraryCta?: boolean;
+  showImporterCta?: boolean;
 }
 
 interface SpotlightMetrics {
@@ -41,7 +44,10 @@ function buildHandDrawnArrow(
   const targetX = Math.max(28, Math.min(spot.containerWidth - 28, spot.x + spot.width / 2));
 
   if (placeBelow) {
-    const anchorX = Math.max(56, Math.min(spot.containerWidth - 56, targetX - 52));
+    const isRightCorner = targetX > spot.containerWidth * 0.65;
+    const anchorX = isRightCorner
+      ? Math.max(56, targetX - 66)
+      : Math.max(56, Math.min(spot.containerWidth - 56, targetX - 52));
     const startY = spot.y + spot.height + 50;
     const endY = spot.y + spot.height + 10;
     const ctrlX = (anchorX + targetX) / 2 - 14;
@@ -60,7 +66,7 @@ function buildHandDrawnArrow(
     };
   }
 
-  const anchorX = Math.max(64, Math.min(spot.containerWidth - 56, targetX - 88));
+  const anchorX = Math.max(64, Math.min(spot.containerWidth - 56, targetX - 78));
   const startY = spot.y - 52;
   const endY = spot.y - 10;
   const ctrlX = (anchorX + targetX) / 2 + 16;
@@ -84,6 +90,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
   hasRoutineDefined,
   onFinish,
   onOpenLibrary,
+  onOpenImporter,
 }) => {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
@@ -92,15 +99,13 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
 
   const steps: TourStepDef[] = [
     {
-      target: 'exercise-area',
-      padX: 14,
-      padTop: 10,
-      padBottom: 14,
-      radius: 18,
-      title: 'Escolha o exercício',
-      body: hasRoutineDefined
-        ? 'Toque aqui para trocar de exercício ou deslize para o lado para seguir sua ficha.'
-        : 'Toque aqui para digitar o exercício. Se ainda não tem ficha, escolha um treino pronto.',
+      target: 'workout-selector',
+      padX: 12,
+      padTop: 6,
+      padBottom: 6,
+      radius: 16,
+      title: 'Seu treino aparece no dia certo',
+      body: 'Ao definir ou importar sua rotina, cada treino já abre aqui automaticamente no respectivo dia.',
       showLibraryCta: !hasRoutineDefined && Boolean(onOpenLibrary),
     },
     {
@@ -109,24 +114,51 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
       padTop: 6,
       padBottom: 18,
       radius: 22,
-      title: 'Coloque reps e peso',
-      body: 'Use as setas ou toque direto no número. Toque em Kg se o aparelho for em placas.',
+      title: 'Reps e carga lembradas para você',
+      body: 'Ajuste pelas setas ou toque no número. No próximo treino, suas últimas reps e carga já aparecem mostradas aqui.',
     },
     {
-      target: 'register-cta',
+      target: 'series-pill',
+      padX: 12,
+      padTop: 8,
+      padBottom: 8,
+      radius: 999,
+      title: 'Errou? Toque em Série',
+      body: 'Depois de registrar uma série, toque nesta pílula para voltar e editar uma série já registrada.',
+    },
+    {
+      target: 'top-right-action',
       padX: 8,
       padTop: 8,
       padBottom: 8,
-      radius: 18,
-      title: 'Toque para salvar',
-      body: 'Cada toque registra uma série. No topo ficam seu histórico, ajustes e suas fichas.',
+      radius: 20,
+      title: 'Por fim: sua ficha e sua ofensiva',
+      body: hasRoutineDefined
+        ? 'Aqui fica sua ofensiva de dias treinados — e tocando nela você também importa novas fichas ou abre a biblioteca.'
+        : 'Toque aqui para importar seu treino em segundos. Com a rotina ativa, este canto passa a marcar sua ofensiva de dias treinados.',
+      showImporterCta: !hasRoutineDefined && Boolean(onOpenImporter),
+    },
+    {
+      target: null,
+      padX: 0,
+      padTop: 0,
+      padBottom: 0,
+      radius: 0,
+      title: 'O ferro não lembra o que você levantou semana passada.',
+      body: 'Mas o seu caderno lembra. Bom treino.',
     },
   ];
 
   const currentStep = steps[stepIndex];
   const isLastStep = stepIndex === steps.length - 1;
+  const activeSpot = currentStep.target ? spot : null;
 
   const measureTarget = useCallback(() => {
+    if (!currentStep.target) {
+      setSpot(null);
+      return;
+    }
+
     const containerEl = containerRef.current;
     if (!containerEl) return;
 
@@ -179,7 +211,9 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
 
   useEffect(() => {
     const containerEl = containerRef.current;
-    const targetEl = containerEl?.querySelector(`[data-tour="${currentStep.target}"]`);
+    const targetEl = currentStep.target
+      ? containerEl?.querySelector(`[data-tour="${currentStep.target}"]`)
+      : null;
     let resizeSettle: number | null = null;
     const handleResize = () => {
       measureTarget();
@@ -239,23 +273,26 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
   let textStyle: React.CSSProperties = { top: '50%', transform: 'translateY(-50%)' };
   let placeBelow = true;
 
-  if (spot) {
-    const spaceBelow = spot.containerHeight - (spot.y + spot.height);
-    const spaceAbove = spot.y;
-    placeBelow = spaceBelow >= 230 || spaceBelow >= spaceAbove;
+  if (activeSpot) {
+    const spaceBelow = activeSpot.containerHeight - (activeSpot.y + activeSpot.height);
+    const spaceAbove = activeSpot.y;
+    placeBelow = spaceBelow >= 265 || spaceBelow >= spaceAbove;
 
     if (placeBelow) {
       textStyle = {
-        top: Math.min(spot.containerHeight - 196, Math.round(spot.y + spot.height + 60)),
+        top: Math.min(
+          activeSpot.containerHeight - 196,
+          Math.round(activeSpot.y + activeSpot.height + 60)
+        ),
       };
     } else {
       textStyle = {
-        bottom: Math.max(24, Math.round(spot.containerHeight - spot.y + 62)),
+        bottom: Math.max(24, Math.round(activeSpot.containerHeight - activeSpot.y + 62)),
       };
     }
   }
 
-  const arrow = spot ? buildHandDrawnArrow(spot, placeBelow) : null;
+  const arrow = activeSpot ? buildHandDrawnArrow(activeSpot, placeBelow) : null;
 
   return (
     <div
@@ -269,13 +306,13 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
         <defs>
           <mask id="nf-tour-cutout">
             <rect width="100%" height="100%" fill="#FFFFFF" />
-            {spot && (
+            {activeSpot && (
               <rect
-                x={spot.x}
-                y={spot.y}
-                width={spot.width}
-                height={spot.height}
-                rx={spot.radius}
+                x={activeSpot.x}
+                y={activeSpot.y}
+                width={activeSpot.width}
+                height={activeSpot.height}
+                rx={activeSpot.radius}
                 fill="#000000"
               />
             )}
@@ -285,13 +322,13 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
         <rect width="100%" height="100%" fill={scrimFill} mask="url(#nf-tour-cutout)" />
 
         {/* Filete sutil ao redor do recorte — sem brilho neon genérico */}
-        {spot && (
+        {activeSpot && (
           <rect
-            x={spot.x}
-            y={spot.y}
-            width={spot.width}
-            height={spot.height}
-            rx={spot.radius}
+            x={activeSpot.x}
+            y={activeSpot.y}
+            width={activeSpot.width}
+            height={activeSpot.height}
+            rx={activeSpot.radius}
             fill={isDark ? 'rgba(250, 249, 245, 0.04)' : 'rgba(250, 249, 245, 0.06)'}
             stroke="rgba(250, 249, 245, 0.30)"
             strokeWidth="1.25"
@@ -331,6 +368,8 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
         style={textStyle}
         className="anim-tour-text absolute inset-x-7 z-10 flex flex-col items-start text-left"
       >
+        {isLastStep && <NotrofiaEmblemIcon variant="dark" className="w-11 h-11 mb-5" />}
+
         <div className="w-full flex items-center justify-between gap-4">
           <span className="font-numeric text-[11px] font-bold tracking-[0.16em] text-[#FF6B3D]">
             0{stepIndex + 1} / 0{steps.length}
@@ -344,11 +383,19 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
           </button>
         </div>
 
-        <h3 className="mt-1.5 font-display text-[23px] font-bold tracking-[-0.03em] leading-[1.15] text-[#FAF9F5]">
+        <h3
+          className={`mt-1.5 font-display font-bold tracking-[-0.03em] leading-[1.15] text-[#FAF9F5] ${
+            isLastStep ? 'text-[26px] max-w-[320px]' : 'text-[23px]'
+          }`}
+        >
           {currentStep.title}
         </h3>
 
-        <p className="mt-2 text-[14px] leading-[1.5] text-[#FAF9F5]/80 max-w-[300px]">
+        <p
+          className={`mt-2.5 leading-[1.5] text-[#FAF9F5]/80 max-w-[305px] ${
+            isLastStep ? 'text-[15px]' : 'text-[14px]'
+          }`}
+        >
           {currentStep.body}
         </p>
 
@@ -365,6 +412,19 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
           </button>
         )}
 
+        {currentStep.showImporterCta && onOpenImporter && (
+          <button
+            type="button"
+            onClick={() => {
+              onFinish();
+              onOpenImporter();
+            }}
+            className="mt-3 text-[13px] font-semibold text-[#FF7A4D] underline underline-offset-4 decoration-[#FF7A4D]/55 hover:text-[#FF926B] active:scale-95 transition-all cursor-pointer"
+          >
+            Importar treino agora
+          </button>
+        )}
+
         <div className="mt-5 flex items-center gap-4">
           <button
             type="button"
@@ -375,7 +435,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
                 : 'bg-[#FAF9F5] text-[#111622] hover:bg-white'
             }`}
           >
-            {isLastStep ? 'Começar' : 'Próximo'}
+            {isLastStep ? 'Ir para o treino' : 'Próximo'}
           </button>
 
           {stepIndex > 0 && (

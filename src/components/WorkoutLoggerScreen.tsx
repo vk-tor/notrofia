@@ -705,105 +705,110 @@ export const WorkoutLoggerScreen: React.FC<WorkoutLoggerScreenProps> = ({
             }
             className="mt-6 flex items-center justify-center min-h-[38px] touch-pan-y"
           >
-            {isEditingWorkout ? (
-              <input
-                type="text"
-                value={workoutDraft}
-                onChange={(e) => setWorkoutDraft(e.target.value)}
-                onBlur={() => {
-                  setIsEditingWorkout(false);
-                  void workout.setWorkoutName(workoutDraft);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
+            <div
+              data-tour="workout-selector"
+              className="inline-flex items-center justify-center px-3 py-1"
+            >
+              {isEditingWorkout ? (
+                <input
+                  type="text"
+                  value={workoutDraft}
+                  onChange={(e) => setWorkoutDraft(e.target.value)}
+                  onBlur={() => {
                     setIsEditingWorkout(false);
                     void workout.setWorkoutName(workoutDraft);
-                  }
-                }}
-                autoFocus
-                placeholder="Qual é o treino de hoje?"
-                className="w-60 text-center bg-transparent font-display text-[17px] font-semibold tracking-[-0.02em] text-[var(--nf-ink)] placeholder:italic placeholder:font-normal placeholder:text-[var(--nf-ink)]/35 focus:outline-none border-b border-[#F24E1E]/50 pb-0.5"
-              />
-            ) : !hasWorkoutDefined ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setWorkoutDraft('');
-                  setIsEditingWorkout(true);
-                }}
-                className="font-display italic text-[16.5px] font-medium tracking-[-0.01em] text-[var(--nf-ink)] opacity-35 hover:opacity-55 transition-opacity cursor-text"
-              >
-                Qual é o treino de hoje?
-              </button>
-            ) : (
-              <div className="inline-grid grid-cols-[28px_auto_28px] items-center justify-items-center gap-1">
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      setIsEditingWorkout(false);
+                      void workout.setWorkoutName(workoutDraft);
+                    }
+                  }}
+                  autoFocus
+                  placeholder="Qual é o treino de hoje?"
+                  className="w-60 text-center bg-transparent font-display text-[17px] font-semibold tracking-[-0.02em] text-[var(--nf-ink)] placeholder:italic placeholder:font-normal placeholder:text-[var(--nf-ink)]/35 focus:outline-none border-b border-[#F24E1E]/50 pb-0.5"
+                />
+              ) : !hasWorkoutDefined ? (
                 <button
                   type="button"
-                  disabled={!canCycleWorkouts}
-                  onClick={() => void handleCycleWorkout(-1)}
-                  aria-label="Treino anterior"
-                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-all z-10 ${
-                    canCycleWorkouts
-                      ? 'text-[var(--nf-muted)] hover:text-[#F24E1E] hover:bg-[var(--nf-ink)]/[0.04] active:scale-85 cursor-pointer'
-                      : 'opacity-0 pointer-events-none'
-                  }`}
+                  onClick={() => {
+                    setWorkoutDraft('');
+                    setIsEditingWorkout(true);
+                  }}
+                  className="font-display italic text-[16.5px] font-medium tracking-[-0.01em] text-[var(--nf-ink)] opacity-35 hover:opacity-55 transition-opacity cursor-text"
                 >
-                  <NavChevron direction="left" className="w-3.5 h-3.5" />
+                  Qual é o treino de hoje?
                 </button>
-
-                <div className="relative min-w-[116px] h-[32px] flex items-center justify-center overflow-visible">
-                  {exitingWorkout && (
-                    <span
-                      key={`w-out-${exitingWorkout.key}`}
-                      className={`orbit-pivot pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[18px] font-bold tracking-[-0.025em] text-[var(--nf-ink)] whitespace-nowrap ${
-                        exitingWorkout.dir === 'next'
-                          ? 'anim-workout-out-ccw'
-                          : 'anim-workout-out-cw'
-                      }`}
-                    >
-                      {exitingWorkout.text}
-                    </span>
-                  )}
+              ) : (
+                <div className="inline-grid grid-cols-[28px_auto_28px] items-center justify-items-center gap-1">
                   <button
-                    key={`w-in-${enteringWorkout.key}`}
                     type="button"
-                    onClick={() => {
-                      if (workout.isCardioOnlyMode) return;
-                      setWorkoutDraft(workout.workoutName);
-                      setIsEditingWorkout(true);
-                    }}
-                    className={`orbit-pivot inline-flex items-center gap-1.5 font-display text-[18px] font-bold tracking-[-0.025em] px-2 whitespace-nowrap transition-opacity ${
-                      workout.isCardioOnlyMode
-                        ? 'text-[#F24E1E] cursor-default'
-                        : 'text-[var(--nf-ink)] cursor-text hover:opacity-75'
-                    } ${
-                      enteringWorkout.key > 0
-                        ? enteringWorkout.dir === 'next'
-                          ? 'anim-workout-in-right'
-                          : 'anim-workout-in-left'
-                        : ''
+                    disabled={!canCycleWorkouts}
+                    onClick={() => void handleCycleWorkout(-1)}
+                    aria-label="Treino anterior"
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all z-10 ${
+                      canCycleWorkouts
+                        ? 'text-[var(--nf-muted)] hover:text-[#F24E1E] hover:bg-[var(--nf-ink)]/[0.04] active:scale-85 cursor-pointer'
+                        : 'opacity-0 pointer-events-none'
                     }`}
                   >
-                    {workout.isCardioOnlyMode && <Flame className="w-4 h-4 shrink-0" />}
-                    <span>{workout.workoutName}</span>
+                    <NavChevron direction="left" className="w-3.5 h-3.5" />
+                  </button>
+
+                  <div className="relative min-w-[116px] h-[32px] flex items-center justify-center overflow-visible">
+                    {exitingWorkout && (
+                      <span
+                        key={`w-out-${exitingWorkout.key}`}
+                        className={`orbit-pivot pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[18px] font-bold tracking-[-0.025em] text-[var(--nf-ink)] whitespace-nowrap ${
+                          exitingWorkout.dir === 'next'
+                            ? 'anim-workout-out-ccw'
+                            : 'anim-workout-out-cw'
+                        }`}
+                      >
+                        {exitingWorkout.text}
+                      </span>
+                    )}
+                    <button
+                      key={`w-in-${enteringWorkout.key}`}
+                      type="button"
+                      onClick={() => {
+                        if (workout.isCardioOnlyMode) return;
+                        setWorkoutDraft(workout.workoutName);
+                        setIsEditingWorkout(true);
+                      }}
+                      className={`orbit-pivot inline-flex items-center gap-1.5 font-display text-[18px] font-bold tracking-[-0.025em] px-2 whitespace-nowrap transition-opacity ${
+                        workout.isCardioOnlyMode
+                          ? 'text-[#F24E1E] cursor-default'
+                          : 'text-[var(--nf-ink)] cursor-text hover:opacity-75'
+                      } ${
+                        enteringWorkout.key > 0
+                          ? enteringWorkout.dir === 'next'
+                            ? 'anim-workout-in-right'
+                            : 'anim-workout-in-left'
+                          : ''
+                      }`}
+                    >
+                      {workout.isCardioOnlyMode && <Flame className="w-4 h-4 shrink-0" />}
+                      <span>{workout.workoutName}</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={!canCycleWorkouts}
+                    onClick={() => void handleCycleWorkout(1)}
+                    aria-label="Próximo treino"
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all z-10 ${
+                      canCycleWorkouts
+                        ? 'text-[var(--nf-muted)] hover:text-[#F24E1E] hover:bg-[var(--nf-ink)]/[0.04] active:scale-85 cursor-pointer'
+                        : 'opacity-0 pointer-events-none'
+                    }`}
+                  >
+                    <NavChevron direction="right" className="w-3.5 h-3.5" />
                   </button>
                 </div>
-
-                <button
-                  type="button"
-                  disabled={!canCycleWorkouts}
-                  onClick={() => void handleCycleWorkout(1)}
-                  aria-label="Próximo treino"
-                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-all z-10 ${
-                    canCycleWorkouts
-                      ? 'text-[var(--nf-muted)] hover:text-[#F24E1E] hover:bg-[var(--nf-ink)]/[0.04] active:scale-85 cursor-pointer'
-                      : 'opacity-0 pointer-events-none'
-                  }`}
-                >
-                  <NavChevron direction="right" className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
 
@@ -1102,6 +1107,7 @@ export const WorkoutLoggerScreen: React.FC<WorkoutLoggerScreenProps> = ({
 
               <button
                 type="button"
+                data-tour="series-pill"
                 data-no-swipe="true"
                 key={heroSetAnim ? `pill-hero-${heroSetAnim.key}` : 'pill-idle'}
                 onClick={() => {
@@ -1445,6 +1451,11 @@ export const WorkoutLoggerScreen: React.FC<WorkoutLoggerScreenProps> = ({
               onOpenLibrary={() => {
                 completeOnboarding();
                 setIsLibraryOpen(true);
+              }}
+              onOpenImporter={() => {
+                completeOnboarding();
+                setImporterInitialTab('routine');
+                setIsImporterOpen(true);
               }}
             />
           </Suspense>
